@@ -232,9 +232,7 @@ def library_lock(root: Path, timeout: float | None = None) -> Iterator[None]:
                     break
                 except BlockingIOError:
                     if time.monotonic() >= deadline:
-                        raise ConflictError(
-                            "library is locked by another shelf process"
-                        ) from None
+                        raise ConflictError("library is locked by another shelf process") from None
                     time.sleep(0.05)
         yield
     finally:
@@ -303,7 +301,9 @@ from shelf.core.paths import default_library_path, resolve_library
 
 
 def test_default_paths_follow_xdg(isolated_env):
-    assert default_config_path() == Path(os.environ["XDG_CONFIG_HOME"]) / "shelf" / "shelf_config.toml"
+    assert (
+        default_config_path() == Path(os.environ["XDG_CONFIG_HOME"]) / "shelf" / "shelf_config.toml"
+    )
     assert default_library_path() == Path(os.environ["XDG_DATA_HOME"]) / "shelf"
 
 
@@ -311,7 +311,7 @@ def test_config_round_trip_kebab_keys(tmp_path):
     path = tmp_path / "shelf_config.toml"
     save_config(path, ShelfConfig(library="/tmp/lib", server_port=9000))
     text = path.read_text()
-    assert 'server-port = 9000' in text
+    assert "server-port = 9000" in text
     assert "server_port" not in text  # kebab keys on disk (R3.8)
     cfg = load_config(path)
     assert cfg.library == "/tmp/lib"
@@ -405,9 +405,7 @@ def load_config(path: Path) -> ShelfConfig:
 
 def save_config(path: Path, cfg: ShelfConfig) -> None:
     data = {
-        key: getattr(cfg, attr)
-        for key, attr in _KEY_MAP.items()
-        if getattr(cfg, attr) is not None
+        key: getattr(cfg, attr) for key, attr in _KEY_MAP.items() if getattr(cfg, attr) is not None
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_write_text(path, tomli_w.dumps(data))
@@ -497,10 +495,17 @@ from shelf.core.errors import SchemaTooOldError
 
 def _doc(**over):
     base = dict(
-        id="2026-01-01-a", title="A", description="d", kind="spec",
-        tags=["t"], category="dev-tooling",
-        files=[FileVariant(format="md", path="docs/topics/dev-tooling/2026-01-01-a/2026-01-01-a.md")],
-        primary="md", added="2026-01-01",
+        id="2026-01-01-a",
+        title="A",
+        description="d",
+        kind="spec",
+        tags=["t"],
+        category="dev-tooling",
+        files=[
+            FileVariant(format="md", path="docs/topics/dev-tooling/2026-01-01-a/2026-01-01-a.md")
+        ],
+        primary="md",
+        added="2026-01-01",
     )
     base.update(over)
     return Document(**base)
@@ -592,6 +597,7 @@ def test_commit_point_ordering(tmp_path, monkeypatch):
     import shelf.core.catalog as cat_mod
 
     real = cat_mod.atomic_write_text
+
     def fail_on_index(path, text):
         if path.name == "index.html":
             raise OSError("injected index failure")
@@ -646,9 +652,7 @@ def _sha256(text: str) -> str:
 
 
 def render_index(catalog_text: str) -> str:
-    template_text = (
-        files("shelf.templates").joinpath("index.html.tmpl").read_text(encoding="utf-8")
-    )
+    template_text = files("shelf.templates").joinpath("index.html.tmpl").read_text(encoding="utf-8")
     fingerprint = (
         f"shelf:fingerprint catalog=sha256:{_sha256(catalog_text)} "
         f"template=sha256:{_sha256(template_text)} version={version('shelf')}"
@@ -708,30 +712,38 @@ class Document:
 
     def to_dict(self) -> dict:
         out: dict = {
-            "id": self.id, "title": self.title, "description": self.description,
-            "kind": self.kind, "tags": self.tags,
+            "id": self.id,
+            "title": self.title,
+            "description": self.description,
+            "kind": self.kind,
+            "tags": self.tags,
         }
         if self.repo is not None:
             out["repo"] = {k: v for k, v in vars(self.repo).items() if v is not None}
         else:
             out["category"] = self.category
-        out["files"] = [
-            {k: v for k, v in vars(f).items() if v is not None} for f in self.files
-        ]
-        out.update(primary=self.primary, added=self.added,
-                   doc_date=self.doc_date, source=self.source)
+        out["files"] = [{k: v for k, v in vars(f).items() if v is not None} for f in self.files]
+        out.update(
+            primary=self.primary, added=self.added, doc_date=self.doc_date, source=self.source
+        )
         return out
 
     @classmethod
     def from_dict(cls, raw: dict) -> "Document":
         repo = RepoRef(**raw["repo"]) if raw.get("repo") else None
         return cls(
-            id=raw["id"], title=raw["title"], description=raw["description"],
-            kind=raw["kind"], tags=list(raw.get("tags", [])),
-            category=raw.get("category"), repo=repo,
+            id=raw["id"],
+            title=raw["title"],
+            description=raw["description"],
+            kind=raw["kind"],
+            tags=list(raw.get("tags", [])),
+            category=raw.get("category"),
+            repo=repo,
             files=[FileVariant(**f) for f in raw.get("files", [])],
-            primary=raw.get("primary"), added=raw.get("added"),
-            doc_date=raw.get("doc_date"), source=raw.get("source"),
+            primary=raw.get("primary"),
+            added=raw.get("added"),
+            doc_date=raw.get("doc_date"),
+            source=raw.get("source"),
         )
 
 
@@ -918,8 +930,11 @@ import click
 def output_options(fn):
     fn = click.option("--json", "json_", is_flag=True, help="Shorthand for -o json.")(fn)
     fn = click.option(
-        "-o", "--output",
-        type=click.Choice(["table", "json"]), default="table", show_default=True,
+        "-o",
+        "--output",
+        type=click.Choice(["table", "json"]),
+        default="table",
+        show_default=True,
         help="Output format.",
     )(fn)
     return fn
@@ -986,8 +1001,12 @@ def path_cmd(ctx: click.Context, which: str | None) -> None:
     context_settings={"help_option_names": ["-h", "--help"]},
 )
 @click.version_option(_VERSION, "-V", "--version", prog_name="shelf", message="shelf %(version)s")
-@click.option("--library", "library_", type=click.Path(), default=None, help="Library path override.")
-@click.option("--config", "config_", type=click.Path(), default=None, help="Config file overriding discovery.")
+@click.option(
+    "--library", "library_", type=click.Path(), default=None, help="Library path override."
+)
+@click.option(
+    "--config", "config_", type=click.Path(), default=None, help="Config file overriding discovery."
+)
 @click.option("-v", "--verbose", count=True, help="Increase diagnostic detail (repeatable).")
 @click.option("-q", "--quiet", is_flag=True, help="Suppress non-essential output.")
 @click.option("--debug", is_flag=True, help="Maximum diagnostics.")
@@ -997,8 +1016,12 @@ def cli(ctx, library_, config_, verbose, quiet, debug, no_input):
     """Shelf — a private documentation library."""
     ctx.ensure_object(dict)
     ctx.obj.update(
-        library=library_, config=config_, verbose=verbose,
-        quiet=quiet, debug=debug, no_input=no_input,
+        library=library_,
+        config=config_,
+        verbose=verbose,
+        quiet=quiet,
+        debug=debug,
+        no_input=no_input,
     )
     if ctx.invoked_subcommand is None:
         click.echo(ctx.get_help())
@@ -1154,8 +1177,16 @@ def validate_library(root: Path) -> None:
 
 
 @click.command("init")
-@click.option("--library", "library_", type=click.Path(), default=None, help="Where to create the library.")
-@click.option("--adopt", "adopt_", type=click.Path(), default=None, help="Register an existing library instead of scaffolding.")
+@click.option(
+    "--library", "library_", type=click.Path(), default=None, help="Where to create the library."
+)
+@click.option(
+    "--adopt",
+    "adopt_",
+    type=click.Path(),
+    default=None,
+    help="Register an existing library instead of scaffolding.",
+)
 @click.option("--force", is_flag=True, help="Re-initialize over an existing configured library.")
 @click.pass_context
 def init_cmd(ctx: click.Context, library_: str | None, adopt_: str | None, force: bool) -> None:
@@ -1427,19 +1458,56 @@ def _seed():
         cat = load_catalog(root, for_write=True)
         cat.topics = ["dev-tooling", "claude-code"]
         cat.documents = [
-            Document(id="2026-01-01-uv-notes", title="UV Notes", description="python packaging",
-                     kind="reference", tags=["python", "uv"], category="dev-tooling",
-                     files=[FileVariant(format="md", path="docs/topics/dev-tooling/2026-01-01-uv-notes/2026-01-01-uv-notes.md")],
-                     primary="md", added="2026-01-01"),
-            Document(id="2026-02-01-flox-prd", title="Flox PRD", description="cli extensions",
-                     kind="spec", tags=["rust"],
-                     repo=RepoRef(name="flox-cli", url="https://github.com/flox/flox", subject="cli-extensions"),
-                     files=[FileVariant(format="md", path="docs/repos/flox-cli/2026-02-01-flox-prd/2026-02-01-flox-prd.md")],
-                     primary="md", added="2026-02-01"),
-            Document(id="2026-03-01-hooks-guide", title="Hooks Guide", description="claude hooks",
-                     kind="tutorial", tags=["claude-code"], category="claude-code",
-                     files=[FileVariant(format="md", path="docs/topics/claude-code/2026-03-01-hooks-guide/2026-03-01-hooks-guide.md")],
-                     primary="md", added="2026-03-01"),
+            Document(
+                id="2026-01-01-uv-notes",
+                title="UV Notes",
+                description="python packaging",
+                kind="reference",
+                tags=["python", "uv"],
+                category="dev-tooling",
+                files=[
+                    FileVariant(
+                        format="md",
+                        path="docs/topics/dev-tooling/2026-01-01-uv-notes/2026-01-01-uv-notes.md",
+                    )
+                ],
+                primary="md",
+                added="2026-01-01",
+            ),
+            Document(
+                id="2026-02-01-flox-prd",
+                title="Flox PRD",
+                description="cli extensions",
+                kind="spec",
+                tags=["rust"],
+                repo=RepoRef(
+                    name="flox-cli", url="https://github.com/flox/flox", subject="cli-extensions"
+                ),
+                files=[
+                    FileVariant(
+                        format="md",
+                        path="docs/repos/flox-cli/2026-02-01-flox-prd/2026-02-01-flox-prd.md",
+                    )
+                ],
+                primary="md",
+                added="2026-02-01",
+            ),
+            Document(
+                id="2026-03-01-hooks-guide",
+                title="Hooks Guide",
+                description="claude hooks",
+                kind="tutorial",
+                tags=["claude-code"],
+                category="claude-code",
+                files=[
+                    FileVariant(
+                        format="md",
+                        path="docs/topics/claude-code/2026-03-01-hooks-guide/2026-03-01-hooks-guide.md",
+                    )
+                ],
+                primary="md",
+                added="2026-03-01",
+            ),
         ]
         commit_library(root, cat)
     return root
@@ -1489,7 +1557,9 @@ def test_list_json_equals_o_json(isolated_env):
     assert a.output == b.output
     docs = json.loads(a.output)
     assert {d["id"] for d in docs} == {
-        "2026-01-01-uv-notes", "2026-02-01-flox-prd", "2026-03-01-hooks-guide"
+        "2026-01-01-uv-notes",
+        "2026-02-01-flox-prd",
+        "2026-03-01-hooks-guide",
     }
 
 
@@ -1560,9 +1630,13 @@ def _matches(doc: Document, query: str) -> bool:
 @click.option("--topic", "topic_", default=None, help="Only documents in this topic.")
 @click.option("--kind", "kind_", default=None, help="Only documents of this kind.")
 @click.option("--tag", "tags_", multiple=True, help="Require this tag (repeatable, AND).")
-@click.option("--query", default=None, help="Substring match over id/title/description/tags/subject.")
+@click.option(
+    "--query", default=None, help="Substring match over id/title/description/tags/subject."
+)
 @click.option("--limit", type=int, default=None, help="Cap the number of results.")
-@click.option("--sort-by", type=click.Choice(["added", "title"]), default="added", show_default=True)
+@click.option(
+    "--sort-by", type=click.Choice(["added", "title"]), default="added", show_default=True
+)
 @output_options
 @click.pass_context
 def doc_list(ctx, repo_, topic_, kind_, tags_, query, limit, sort_by, output, json_):
@@ -1611,9 +1685,9 @@ def doc_view(ctx, doc_id, output, json_):
         click.echo(json.dumps(data, indent=2, ensure_ascii=False))
     else:
         for key, value in data.items():
-            click.echo(f"{key}: {json.dumps(value, ensure_ascii=False) if isinstance(value, (list, dict)) else value}")
-
-
+            click.echo(
+                f"{key}: {json.dumps(value, ensure_ascii=False) if isinstance(value, (list, dict)) else value}"
+            )
 ```
 
 In `src/shelf/cli/main.py`: remove `("list", …)` and `("view", …)` from the `doc` stub loop; register:
@@ -1771,17 +1845,25 @@ def migrate_cmd(ctx: click.Context, dry_run: bool, json_: bool) -> None:
             )
         report = {"from": found, "to": CURRENT_SCHEMA_VERSION}
         if found == CURRENT_SCHEMA_VERSION:
-            click.echo(json.dumps(report) if json_ else "catalog is already at the current schema version")
+            click.echo(
+                json.dumps(report) if json_ else "catalog is already at the current schema version"
+            )
             return
         if dry_run:
-            click.echo(json.dumps(report) if json_
-                       else f"would migrate schema_version {found} -> {CURRENT_SCHEMA_VERSION}")
+            click.echo(
+                json.dumps(report)
+                if json_
+                else f"would migrate schema_version {found} -> {CURRENT_SCHEMA_VERSION}"
+            )
             return
         for step in range(found, CURRENT_SCHEMA_VERSION):
             raw = MIGRATIONS[step](raw)
         commit_library(root, Catalog.from_dict(raw))
-    click.echo(json.dumps(report) if json_
-               else f"migrated schema_version {found} -> {CURRENT_SCHEMA_VERSION}")
+    click.echo(
+        json.dumps(report)
+        if json_
+        else f"migrated schema_version {found} -> {CURRENT_SCHEMA_VERSION}"
+    )
 ```
 
 In `src/shelf/cli/main.py`: remove the `migrate` stub entry; add `migrate_cmd` to the `library` import and `cli.add_command(migrate_cmd)`.

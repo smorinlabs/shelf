@@ -93,7 +93,9 @@ git commit --allow-empty -m "chore(p09): confirm monorepo baseline — CLI green
 ```python
 def test_build_handoff_prompt_single_path():
     prompt = handoff.build_handoff_prompt([Path("/tmp/a.md")])
-    assert prompt == "Use the shelf skill to add `/tmp/a.md` to shelf. Walk me through classification."
+    assert (
+        prompt == "Use the shelf skill to add `/tmp/a.md` to shelf. Walk me through classification."
+    )
 ```
 
 - [ ] **Step 2: Run it to verify it fails**

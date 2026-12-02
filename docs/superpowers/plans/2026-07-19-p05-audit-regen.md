@@ -258,8 +258,14 @@ from shelf.core.paths import default_library_path
 
 SLUG = "2026-01-01-uv-notes"
 BASE = [
-    "--kind", "reference", "--title", "UV Notes", "--description", "d",
-    "--slug", SLUG,
+    "--kind",
+    "reference",
+    "--title",
+    "UV Notes",
+    "--description",
+    "d",
+    "--slug",
+    SLUG,
 ]
 
 
@@ -305,7 +311,9 @@ def test_orphan_finding(isolated_env, tmp_path):
     assert r.exit_code == 1
     assert "orphan" in _codes(r)
     table = run(["audit"])
-    assert "orphan" in table.output and ("doc adopt" in table.output or "orphan delete" in table.output)
+    assert "orphan" in table.output and (
+        "doc adopt" in table.output or "orphan delete" in table.output
+    )
 
 
 def test_dead_reference_finding(isolated_env, tmp_path):
@@ -366,7 +374,9 @@ def test_template_change_makes_index_stale(isolated_env, tmp_path, monkeypatch):
     _seeded(tmp_path)
     import shelf.core.index as index_mod
 
-    monkeypatch.setattr(index_mod, "template_text", lambda: "<html>$fingerprint v2 $doc_count</html>")
+    monkeypatch.setattr(
+        index_mod, "template_text", lambda: "<html>$fingerprint v2 $doc_count</html>"
+    )
     r = run(["audit", "--json"])
     assert r.exit_code == 1
     assert "index-stale" in _codes(r)
@@ -485,30 +495,46 @@ def run_audit(root: Path, config_path: Path, *, pre_commit: bool = False) -> lis
         try:
             catalog_text = (root / "catalog.json").read_text(encoding="utf-8")
         except OSError:
-            return [Finding(4, "catalog-unparseable", "catalog.json is missing or unreadable",
-                            "restore it from git history or a backup")]
+            return [
+                Finding(
+                    4,
+                    "catalog-unparseable",
+                    "catalog.json is missing or unreadable",
+                    "restore it from git history or a backup",
+                )
+            ]
         try:
             index_text = (root / "index.html").read_text(encoding="utf-8")
         except OSError:
             index_text = None
 
     if not config_path.is_file():
-        findings.append(Finding(4, "config-missing", str(config_path),
-                                "register the library with 'shelf init --adopt <path>'"))
+        findings.append(
+            Finding(
+                4,
+                "config-missing",
+                str(config_path),
+                "register the library with 'shelf init --adopt <path>'",
+            )
+        )
     try:
         raw = json.loads(catalog_text)
     except json.JSONDecodeError as exc:
-        findings.append(Finding(4, "catalog-unparseable", str(exc),
-                                "restore catalog.json from git history or a backup"))
+        findings.append(
+            Finding(
+                4,
+                "catalog-unparseable",
+                str(exc),
+                "restore catalog.json from git history or a backup",
+            )
+        )
         return findings
 
     schema = raw.get("schema_version", 0)
     if schema > CURRENT_SCHEMA_VERSION:
-        findings.append(Finding(3, "schema-newer", f"schema_version {schema}",
-                                "upgrade shelf"))
+        findings.append(Finding(3, "schema-newer", f"schema_version {schema}", "upgrade shelf"))
     elif schema < CURRENT_SCHEMA_VERSION:
-        findings.append(Finding(3, "schema-old", f"schema_version {schema}",
-                                "run 'shelf migrate'"))
+        findings.append(Finding(3, "schema-old", f"schema_version {schema}", "run 'shelf migrate'"))
 
     topics = set(raw.get("topics", []))
     kinds = set(raw.get("kinds", []))
@@ -517,31 +543,66 @@ def run_audit(root: Path, config_path: Path, *, pre_commit: bool = False) -> lis
         doc_id = doc.get("id", "<missing id>")
         for field in REQUIRED_FIELDS:
             if not doc.get(field):
-                findings.append(Finding(3, "missing-field", f"{doc_id}: {field}",
-                                        f"repair with 'shelf doc update {doc_id}'"))
+                findings.append(
+                    Finding(
+                        3,
+                        "missing-field",
+                        f"{doc_id}: {field}",
+                        f"repair with 'shelf doc update {doc_id}'",
+                    )
+                )
         if doc.get("kind") and doc["kind"] not in kinds:
-            findings.append(Finding(3, "unknown-kind", f"{doc_id}: {doc['kind']}",
-                                    f"fix with 'shelf doc update {doc_id} --kind <kind>'"))
+            findings.append(
+                Finding(
+                    3,
+                    "unknown-kind",
+                    f"{doc_id}: {doc['kind']}",
+                    f"fix with 'shelf doc update {doc_id} --kind <kind>'",
+                )
+            )
         has_repo = isinstance(doc.get("repo"), dict)
         if not has_repo and doc.get("category") and doc["category"] not in topics:
-            findings.append(Finding(3, "unknown-category", f"{doc_id}: {doc['category']}",
-                                    "add the topic or move the document"))
+            findings.append(
+                Finding(
+                    3,
+                    "unknown-category",
+                    f"{doc_id}: {doc['category']}",
+                    "add the topic or move the document",
+                )
+            )
         added = doc.get("added")
         if added and isinstance(doc_id, str) and len(doc_id) >= 10 and doc_id[:10] != added:
-            findings.append(Finding(3, "added-slug-mismatch", f"{doc_id}: added={added}",
-                                    f"repair with 'shelf doc update {doc_id} --added {doc_id[:10]} --force'"))
+            findings.append(
+                Finding(
+                    3,
+                    "added-slug-mismatch",
+                    f"{doc_id}: added={added}",
+                    f"repair with 'shelf doc update {doc_id} --added {doc_id[:10]} --force'",
+                )
+            )
         expected_dir = _doc_dir(doc)
         if expected_dir:
             cataloged_dirs.add(expected_dir)
             for variant in doc.get("files", []):
                 path = variant.get("path", "")
                 if not path.startswith(expected_dir + "/"):
-                    findings.append(Finding(3, "anchor-mismatch", f"{doc_id}: {path}",
-                                            f"relocate with 'shelf doc move {doc_id}'"))
+                    findings.append(
+                        Finding(
+                            3,
+                            "anchor-mismatch",
+                            f"{doc_id}: {path}",
+                            f"relocate with 'shelf doc move {doc_id}'",
+                        )
+                    )
                 if path and not (root / path).is_file():
-                    findings.append(Finding(
-                        2, "dead-reference", f"{doc_id}: {path}",
-                        f"drop with 'shelf doc format delete {doc_id} {variant.get('format', '?')} --force'"))
+                    findings.append(
+                        Finding(
+                            2,
+                            "dead-reference",
+                            f"{doc_id}: {path}",
+                            f"drop with 'shelf doc format delete {doc_id} {variant.get('format', '?')} --force'",
+                        )
+                    )
 
     docs_dir = root / "docs"
     if docs_dir.is_dir():
@@ -551,33 +612,61 @@ def run_audit(root: Path, config_path: Path, *, pre_commit: bool = False) -> lis
                 continue
             for group in sorted(base.iterdir()):
                 if group.is_file():
-                    findings.append(Finding(1, "orphan", str(group.relative_to(root)),
-                                            "inspect with 'shelf orphan list'; adopt with 'shelf doc adopt' or delete with 'shelf orphan delete'"))
+                    findings.append(
+                        Finding(
+                            1,
+                            "orphan",
+                            str(group.relative_to(root)),
+                            "inspect with 'shelf orphan list'; adopt with 'shelf doc adopt' or delete with 'shelf orphan delete'",
+                        )
+                    )
                     continue
                 for entry in sorted(group.iterdir()):
                     rel = str(entry.relative_to(root))
                     if rel not in cataloged_dirs:
-                        findings.append(Finding(1, "orphan", rel,
-                                                "inspect with 'shelf orphan list'; adopt with 'shelf doc adopt' or delete with 'shelf orphan delete'"))
+                        findings.append(
+                            Finding(
+                                1,
+                                "orphan",
+                                rel,
+                                "inspect with 'shelf orphan list'; adopt with 'shelf doc adopt' or delete with 'shelf orphan delete'",
+                            )
+                        )
 
     if index_text is None:
-        findings.append(Finding(4, "index-missing", "index.html",
-                                "regenerate with 'shelf regen'"))
+        findings.append(Finding(4, "index-missing", "index.html", "regenerate with 'shelf regen'"))
     else:
         parsed = parse_fingerprint(index_text)
         if parsed is None or parsed != (_sha256(catalog_text), _sha256(index_mod.template_text())):
-            findings.append(Finding(4, "index-stale", "fingerprint mismatch",
-                                    "regenerate with 'shelf regen'"))
+            findings.append(
+                Finding(4, "index-stale", "fingerprint mismatch", "regenerate with 'shelf regen'")
+            )
 
     if not pre_commit and (root / ".git").exists():
         out = subprocess.run(
-            ["git", "-C", str(root), "status", "--porcelain", "--",
-             "catalog.json", "index.html", "docs"],
-            capture_output=True, text=True,
+            [
+                "git",
+                "-C",
+                str(root),
+                "status",
+                "--porcelain",
+                "--",
+                "catalog.json",
+                "index.html",
+                "docs",
+            ],
+            capture_output=True,
+            text=True,
         )
         if out.returncode == 0 and out.stdout.strip():
-            findings.append(Finding(5, "git-dirty", out.stdout.strip().splitlines()[0] + " ...",
-                                    "commit the library changes (git add / git commit)"))
+            findings.append(
+                Finding(
+                    5,
+                    "git-dirty",
+                    out.stdout.strip().splitlines()[0] + " ...",
+                    "commit the library changes (git add / git commit)",
+                )
+            )
 
     return findings
 ```
@@ -600,8 +689,12 @@ from shelf.core.audit import run_audit
 
 
 @click.command("audit")
-@click.option("--pre-commit", "pre_commit", is_flag=True,
-              help="Skip the dirty-git check (for use as a pre-commit hook).")
+@click.option(
+    "--pre-commit",
+    "pre_commit",
+    is_flag=True,
+    help="Skip the dirty-git check (for use as a pre-commit hook).",
+)
 @output_options
 @click.pass_context
 def audit_cmd(ctx, pre_commit, output, json_):
