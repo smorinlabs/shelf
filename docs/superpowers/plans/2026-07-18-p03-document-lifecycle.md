@@ -114,10 +114,12 @@ def test_pick_primary_heuristic():
 def test_doc_rel_dir_both_anchors():
     from shelf.core.catalog import Document, RepoRef
 
-    topical = Document(id="2026-01-01-a", title="A", description="d", kind="spec",
-                       category="dev-tooling")
-    repo = Document(id="2026-01-01-b", title="B", description="d", kind="spec",
-                    repo=RepoRef(name="flox"))
+    topical = Document(
+        id="2026-01-01-a", title="A", description="d", kind="spec", category="dev-tooling"
+    )
+    repo = Document(
+        id="2026-01-01-b", title="B", description="d", kind="spec", repo=RepoRef(name="flox")
+    )
     assert doc_rel_dir(topical) == "docs/topics/dev-tooling/2026-01-01-a"
     assert doc_rel_dir(repo) == "docs/repos/flox/2026-01-01-b"
 ```
@@ -308,8 +310,21 @@ def test_unknown_topic_needs_create_topic(isolated_env, tmp_path):
 def test_unknown_kind_never_created(isolated_env, tmp_path):
     root = _init()
     src = _src(tmp_path)
-    r = run(["doc", "add", str(src), "--topic", "dev-tooling", "--kind", "novel",
-             "--title", "T", "--description", "d"])
+    r = run(
+        [
+            "doc",
+            "add",
+            str(src),
+            "--topic",
+            "dev-tooling",
+            "--kind",
+            "novel",
+            "--title",
+            "T",
+            "--description",
+            "d",
+        ]
+    )
     assert r.exit_code == 1
     assert "novel" not in _catalog(root)["kinds"]
 
@@ -318,8 +333,12 @@ def test_slug_collision_conflict(isolated_env, tmp_path):
     _init()
     a = _src(tmp_path, "a.md")
     fixed = ["--slug", "2026-01-01-fixed"]
-    assert run(["doc", "add", str(a), "--topic", "dev-tooling", *BASE, *fixed,
-                "--no-remove-source"]).exit_code == 0
+    assert (
+        run(
+            ["doc", "add", str(a), "--topic", "dev-tooling", *BASE, *fixed, "--no-remove-source"]
+        ).exit_code
+        == 0
+    )
     b = _src(tmp_path, "b.md")
     r = run(["doc", "add", str(b), "--topic", "dev-tooling", *BASE, *fixed])
     assert r.exit_code == 5
@@ -329,8 +348,20 @@ def test_slug_collision_conflict(isolated_env, tmp_path):
 def test_repo_anchored_layout(isolated_env, tmp_path):
     root = _init()
     src = _src(tmp_path)
-    r = run(["doc", "add", str(src), "--repo", "flox", "--repo-url", "https://github.com/flox/flox",
-             "--subject", "cli", *BASE])
+    r = run(
+        [
+            "doc",
+            "add",
+            str(src),
+            "--repo",
+            "flox",
+            "--repo-url",
+            "https://github.com/flox/flox",
+            "--subject",
+            "cli",
+            *BASE,
+        ]
+    )
     assert r.exit_code == 0
     entry = _catalog(root)["documents"][0]
     assert entry["repo"]["name"] == "flox"
@@ -351,8 +382,22 @@ def test_tags_and_assets(isolated_env, tmp_path):
     root = _init()
     src = _src(tmp_path)
     asset = _src(tmp_path, "diagram.pdf", "%PDF")
-    r = run(["doc", "add", str(src), "--topic", "dev-tooling", *BASE,
-             "--tag", "python", "--tag", "uv", "--assets", str(asset)])
+    r = run(
+        [
+            "doc",
+            "add",
+            str(src),
+            "--topic",
+            "dev-tooling",
+            *BASE,
+            "--tag",
+            "python",
+            "--tag",
+            "uv",
+            "--assets",
+            str(asset),
+        ]
+    )
     assert r.exit_code == 0
     entry = _catalog(root)["documents"][0]
     assert entry["tags"] == ["python", "uv"]
@@ -385,7 +430,9 @@ def test_rollback_on_commit_failure(isolated_env, tmp_path, monkeypatch):
     assert r.exit_code != 0
     assert (root / "catalog.json").read_text() == before
     assert src.exists()  # source never removed on failure
-    assert not (root / "docs" / "topics" / "dev-tooling" / "2026-01-01-fixed").exists()  # rolled back
+    assert not (
+        root / "docs" / "topics" / "dev-tooling" / "2026-01-01-fixed"
+    ).exists()  # rolled back
 ```
 
 - [ ] **Step 2: Run to verify failure** — `doc add` stub: expect exits 2 (unknown options) / 1.
@@ -402,7 +449,9 @@ def infer_repo_url(source: Path) -> str | None:
     try:
         out = subprocess.run(
             ["git", "-C", str(source.parent), "remote", "get-url", "origin"],
-            capture_output=True, text=True, timeout=5,
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
     except OSError:
         return None
@@ -432,7 +481,11 @@ from shelf.core.slugs import derive_slug
 @click.command("add")
 @click.argument("files", nargs=-1, required=True, type=click.Path(exists=True, dir_okay=False))
 @click.option("--repo", "repo_", default=None, help="Anchor to this repo.")
-@click.option("--repo-url", default=None, help="Repo URL (inferred from the source's git remote when possible).")
+@click.option(
+    "--repo-url",
+    default=None,
+    help="Repo URL (inferred from the source's git remote when possible).",
+)
 @click.option("--subject", default=None, help="Within-repo subject label.")
 @click.option("--topic", "topic_", default=None, help="Anchor to this topic.")
 @click.option("--create-topic", is_flag=True, help="Authorize creating an unknown topic.")
@@ -444,22 +497,47 @@ from shelf.core.slugs import derive_slug
 @click.option("--primary", "primary_", default=None, help="Primary format (default heuristic).")
 @click.option("--doc-date", default=None)
 @click.option("--source", "source_", default=None)
-@click.option("--assets", "assets_", multiple=True, type=click.Path(exists=True),
-              help="Files or directories copied into the document folder.")
+@click.option(
+    "--assets",
+    "assets_",
+    multiple=True,
+    type=click.Path(exists=True),
+    help="Files or directories copied into the document folder.",
+)
 @click.option("--format", "format_", default=None, help="Override format inference (long-only).")
 @click.option("--remove-source/--no-remove-source", "remove_source_", default=None)
 @click.option("--dry-run", is_flag=True)
 @click.pass_context
-def doc_add(ctx, files, repo_, repo_url, subject, topic_, create_topic, kind_, tags_,
-            title, description, slug_, primary_, doc_date, source_, assets_, format_,
-            remove_source_, dry_run):
+def doc_add(
+    ctx,
+    files,
+    repo_,
+    repo_url,
+    subject,
+    topic_,
+    create_topic,
+    kind_,
+    tags_,
+    title,
+    description,
+    slug_,
+    primary_,
+    doc_date,
+    source_,
+    assets_,
+    format_,
+    remove_source_,
+    dry_run,
+):
     """Add a new document."""
     if (repo_ is None) == (topic_ is None):
         raise click.UsageError("exactly one of --repo or --topic is required")
     paths = [Path(f).resolve() for f in files]
     formats = [infer_format(p, format_) for p in paths]
     if len(set(formats)) != len(formats):
-        raise click.UsageError("two files of the same format — run 'shelf doc add' once per document")
+        raise click.UsageError(
+            "two files of the same format — run 'shelf doc add' once per document"
+        )
     if primary_ is not None and primary_ not in formats:
         raise click.UsageError(f"--primary '{primary_}' is not among the added formats")
 
@@ -490,10 +568,18 @@ def doc_add(ctx, files, repo_, repo_url, subject, topic_, create_topic, kind_, t
                 f"slug '{slug}' already exists — use --slug or 'shelf doc format add'"
             )
         doc = Document(
-            id=slug, title=title, description=description, kind=kind_, tags=list(tags_),
-            category=None if repo_ref else topic_, repo=repo_ref, files=[],
-            primary=primary_ or pick_primary(formats), added=added,
-            doc_date=doc_date, source=source_ or str(paths[0]),
+            id=slug,
+            title=title,
+            description=description,
+            kind=kind_,
+            tags=list(tags_),
+            category=None if repo_ref else topic_,
+            repo=repo_ref,
+            files=[],
+            primary=primary_ or pick_primary(formats),
+            added=added,
+            doc_date=doc_date,
+            source=source_ or str(paths[0]),
         )
         rel_dir = doc_rel_dir(doc)
         dest = root / rel_dir
@@ -560,8 +646,7 @@ from shelf.cli.main import cli
 from shelf.core.paths import default_library_path
 
 SLUG = "2026-01-01-uv-notes"
-BASE = ["--kind", "reference", "--title", "UV Notes", "--description", "d",
-        "--slug", SLUG]
+BASE = ["--kind", "reference", "--title", "UV Notes", "--description", "d", "--slug", SLUG]
 
 
 def run(args, **kw):
@@ -693,7 +778,9 @@ from shelf.core.ingest import doc_rel_dir, infer_format
 def find_doc(catalog: Catalog, doc_id: str) -> Document:
     doc = next((d for d in catalog.documents if d.id == doc_id), None)
     if doc is None:
-        raise NotFoundError(f"document '{doc_id}' not found — try 'shelf doc list --query {doc_id}'")
+        raise NotFoundError(
+            f"document '{doc_id}' not found — try 'shelf doc list --query {doc_id}'"
+        )
     return doc
 
 
@@ -791,8 +878,7 @@ from shelf.cli.main import cli
 from shelf.core.paths import default_library_path
 
 SLUG = "2026-01-01-uv-notes"
-BASE = ["--kind", "reference", "--title", "UV Notes", "--description", "d",
-        "--slug", SLUG]
+BASE = ["--kind", "reference", "--title", "UV Notes", "--description", "d", "--slug", SLUG]
 
 
 class TtyInput(io.BytesIO):
@@ -865,7 +951,9 @@ Append to `doc_variants.py`:
 @click.command("delete")
 @click.argument("doc_id")
 @click.argument("fmt")
-@click.option("--primary", "primary_", default=None, help="New primary when deleting the current one.")
+@click.option(
+    "--primary", "primary_", default=None, help="New primary when deleting the current one."
+)
 @click.option("--force", "-f", is_flag=True, help="Drop the entry even if its file is missing.")
 @click.pass_context
 def format_delete(ctx, doc_id, fmt, primary_, force):
@@ -935,8 +1023,9 @@ def doc_delete(ctx, doc_id, yes, dry_run):
         doc = find_doc(catalog, doc_id)
         rel_dir = doc_rel_dir(doc)
         if dry_run:
-            click.echo(f"would delete '{doc_id}' and folder {rel_dir}/ "
-                       f"({len(doc.files)} variant(s))")
+            click.echo(
+                f"would delete '{doc_id}' and folder {rel_dir}/ ({len(doc.files)} variant(s))"
+            )
             return
         _confirm_or_fail(f"delete '{doc_id}' and {rel_dir}/ permanently?", yes)
         catalog.documents = [d for d in catalog.documents if d.id != doc_id]
@@ -1007,23 +1096,65 @@ def test_orphan_list_detects_uncataloged_folder(isolated_env):
 def test_orphan_list_empty_after_adopt(isolated_env):
     root = _init()
     _orphan_folder(root)
-    r = run(["doc", "adopt", "docs/topics/dev-tooling/2026-01-01-strays",
-             "--kind", "reference", "--title", "Strays", "--description", "d"])
+    r = run(
+        [
+            "doc",
+            "adopt",
+            "docs/topics/dev-tooling/2026-01-01-strays",
+            "--kind",
+            "reference",
+            "--title",
+            "Strays",
+            "--description",
+            "d",
+        ]
+    )
     assert r.exit_code == 0, r.output
     entry = json.loads((root / "catalog.json").read_text())["documents"][0]
     assert entry["id"] == "2026-01-01-strays"
     assert entry["category"] == "dev-tooling"
-    assert entry["files"][0]["path"] == "docs/topics/dev-tooling/2026-01-01-strays/2026-01-01-strays.md"
+    assert (
+        entry["files"][0]["path"]
+        == "docs/topics/dev-tooling/2026-01-01-strays/2026-01-01-strays.md"
+    )
     assert run(["orphan", "list"]).output == ""
 
 
 def test_adopt_slug_collision_conflicts(isolated_env):
     root = _init()
     _orphan_folder(root)
-    assert run(["doc", "adopt", "docs/topics/dev-tooling/2026-01-01-strays",
-                "--kind", "reference", "--title", "S", "--description", "d"]).exit_code == 0
-    assert run(["doc", "adopt", "docs/topics/dev-tooling/2026-01-01-strays",
-                "--kind", "reference", "--title", "S", "--description", "d"]).exit_code == 5
+    assert (
+        run(
+            [
+                "doc",
+                "adopt",
+                "docs/topics/dev-tooling/2026-01-01-strays",
+                "--kind",
+                "reference",
+                "--title",
+                "S",
+                "--description",
+                "d",
+            ]
+        ).exit_code
+        == 0
+    )
+    assert (
+        run(
+            [
+                "doc",
+                "adopt",
+                "docs/topics/dev-tooling/2026-01-01-strays",
+                "--kind",
+                "reference",
+                "--title",
+                "S",
+                "--description",
+                "d",
+            ]
+        ).exit_code
+        == 5
+    )
 
 
 def test_adopt_unknown_topic_governed(isolated_env):
@@ -1031,12 +1162,35 @@ def test_adopt_unknown_topic_governed(isolated_env):
     d = root / "docs" / "topics" / "brand-new" / "2026-01-01-x"
     d.mkdir(parents=True)
     (d / "2026-01-01-x.md").write_text("x")
-    r = run(["doc", "adopt", "docs/topics/brand-new/2026-01-01-x",
-             "--kind", "reference", "--title", "X", "--description", "d"])
+    r = run(
+        [
+            "doc",
+            "adopt",
+            "docs/topics/brand-new/2026-01-01-x",
+            "--kind",
+            "reference",
+            "--title",
+            "X",
+            "--description",
+            "d",
+        ]
+    )
     assert r.exit_code == 1
     assert "--create-topic" in r.output
-    r = run(["doc", "adopt", "docs/topics/brand-new/2026-01-01-x", "--create-topic",
-             "--kind", "reference", "--title", "X", "--description", "d"])
+    r = run(
+        [
+            "doc",
+            "adopt",
+            "docs/topics/brand-new/2026-01-01-x",
+            "--create-topic",
+            "--kind",
+            "reference",
+            "--title",
+            "X",
+            "--description",
+            "d",
+        ]
+    )
     assert r.exit_code == 0
 
 
@@ -1045,8 +1199,19 @@ def test_adopt_requires_known_format_file(isolated_env):
     d = root / "docs" / "topics" / "dev-tooling" / "2026-01-01-empty"
     d.mkdir(parents=True)
     (d / "notes.docx").write_text("x")
-    r = run(["doc", "adopt", "docs/topics/dev-tooling/2026-01-01-empty",
-             "--kind", "reference", "--title", "E", "--description", "d"])
+    r = run(
+        [
+            "doc",
+            "adopt",
+            "docs/topics/dev-tooling/2026-01-01-empty",
+            "--kind",
+            "reference",
+            "--title",
+            "E",
+            "--description",
+            "d",
+        ]
+    )
     assert r.exit_code == 1
 
 
@@ -1054,8 +1219,24 @@ def test_orphan_delete_refuses_cataloged_path(isolated_env, tmp_path):
     root = _init()
     src = tmp_path / "real.md"
     src.write_text("# real")
-    assert run(["doc", "add", str(src), "--topic", "dev-tooling", "--kind", "reference",
-                "--title", "Real", "--description", "d"]).exit_code == 0
+    assert (
+        run(
+            [
+                "doc",
+                "add",
+                str(src),
+                "--topic",
+                "dev-tooling",
+                "--kind",
+                "reference",
+                "--title",
+                "Real",
+                "--description",
+                "d",
+            ]
+        ).exit_code
+        == 0
+    )
     entry = json.loads((root / "catalog.json").read_text())["documents"][0]
     folder = "/".join(entry["files"][0]["path"].split("/")[:-1])
     r = run(["orphan", "delete", folder, "--yes"])
@@ -1131,8 +1312,19 @@ from shelf.core.ingest import FORMAT_MAP, pick_primary
 @click.option("--primary", "primary_", default=None)
 @click.option("--doc-date", default=None)
 @click.pass_context
-def doc_adopt(ctx, folder, kind_, title, description, tags_, create_topic,
-              repo_url, subject, primary_, doc_date):
+def doc_adopt(
+    ctx,
+    folder,
+    kind_,
+    title,
+    description,
+    tags_,
+    create_topic,
+    repo_url,
+    subject,
+    primary_,
+    doc_date,
+):
     """Register an existing per-document folder without copying."""
     root = get_library(ctx)
     rel = Path(folder)
@@ -1175,12 +1367,21 @@ def doc_adopt(ctx, folder, kind_, title, description, tags_, create_topic,
             category = None
         added = slug[:10] if len(slug) >= 10 and slug[4] == "-" and slug[7] == "-" else None
         doc = Document(
-            id=slug, title=title, description=description, kind=kind_, tags=list(tags_),
-            category=category, repo=repo_ref,
-            files=[FileVariant(format=f, path=str(rel / p.name))
-                   for p, f in zip(variant_files, formats)],
-            primary=primary_ or pick_primary(formats), added=added,
-            doc_date=doc_date, source=str(rel),
+            id=slug,
+            title=title,
+            description=description,
+            kind=kind_,
+            tags=list(tags_),
+            category=category,
+            repo=repo_ref,
+            files=[
+                FileVariant(format=f, path=str(rel / p.name))
+                for p, f in zip(variant_files, formats)
+            ],
+            primary=primary_ or pick_primary(formats),
+            added=added,
+            doc_date=doc_date,
+            source=str(rel),
         )
         catalog.documents.append(doc)
         commit_library(root, catalog)

@@ -109,6 +109,7 @@ git commit -m "chore: scaffold shelf package (uv src layout, click, dev tooling)
 
 ```python
 """P01-TS01 — CLI smoke tests."""
+
 from click.testing import CliRunner
 
 from shelf.cli.main import cli
@@ -150,6 +151,7 @@ git commit -m "test: add P01-TS01 CLI smoke tests (red)"
 
 ```python
 """shelf CLI entry point."""
+
 from importlib.metadata import version
 
 import click
@@ -195,16 +197,32 @@ git commit -m "feat: root cli group with -V/--version and bare-invocation help"
 
 ```python
 """P01-TS02 — cli-design-standard conformance smoke (R9.14 seed)."""
+
 import re
 import subprocess
 
 STUB_HELP_PATHS = [
-    ["doc", "add"], ["doc", "list"], ["doc", "view"], ["doc", "update"],
-    ["doc", "move"], ["doc", "delete"], ["doc", "adopt"],
-    ["doc", "format", "add"], ["doc", "format", "delete"],
-    ["orphan", "list"], ["orphan", "delete"],
-    ["topic", "add"], ["topic", "list"], ["kind", "add"], ["kind", "list"],
-    ["init"], ["audit"], ["open"], ["path"], ["regen"], ["migrate"],
+    ["doc", "add"],
+    ["doc", "list"],
+    ["doc", "view"],
+    ["doc", "update"],
+    ["doc", "move"],
+    ["doc", "delete"],
+    ["doc", "adopt"],
+    ["doc", "format", "add"],
+    ["doc", "format", "delete"],
+    ["orphan", "list"],
+    ["orphan", "delete"],
+    ["topic", "add"],
+    ["topic", "list"],
+    ["kind", "add"],
+    ["kind", "list"],
+    ["init"],
+    ["audit"],
+    ["open"],
+    ["path"],
+    ["regen"],
+    ["migrate"],
 ]
 
 
@@ -272,6 +290,7 @@ def _group(parent: click.Group, name: str, help_text: str) -> click.Group:
         if ctx.invoked_subcommand is None:
             click.echo(ctx.get_help(), err=True)
             ctx.exit(2)
+
     return grp
 
 
@@ -291,15 +310,21 @@ topic = _group(cli, "topic", "Manage topic buckets.")
 kind = _group(cli, "kind", "Manage kinds.")
 
 for _name, _help in [
-    ("add", "Add a new document."), ("list", "Filter and query documents."),
-    ("view", "Print one document in full."), ("update", "Change a document's metadata."),
-    ("move", "Relocate a document."), ("delete", "Delete a document."),
+    ("add", "Add a new document."),
+    ("list", "Filter and query documents."),
+    ("view", "Print one document in full."),
+    ("update", "Change a document's metadata."),
+    ("move", "Relocate a document."),
+    ("delete", "Delete a document."),
     ("adopt", "Register an existing in-library folder."),
 ]:
     _stub(doc, _name, _help)
 for _name, _help in [("add", "Add a format variant."), ("delete", "Remove a format variant.")]:
     _stub(doc_format, _name, _help)
-for _name, _help in [("list", "List uncataloged files."), ("delete", "Delete an uncataloged file.")]:
+for _name, _help in [
+    ("list", "List uncataloged files."),
+    ("delete", "Delete an uncataloged file."),
+]:
     _stub(orphan, _name, _help)
 for _name, _help in [("add", "Add a topic."), ("list", "List topics.")]:
     _stub(topic, _name, _help)
@@ -308,7 +333,8 @@ for _name, _help in [("add", "Add a kind."), ("list", "List kinds.")]:
 for _name, _help in [
     ("init", "Create, adopt, and register a library."),
     ("audit", "Run the library consistency check."),
-    ("open", "Open the UI."), ("path", "Print resolved locations."),
+    ("open", "Open the UI."),
+    ("path", "Print resolved locations."),
     ("regen", "Regenerate index.html from the catalog."),
     ("migrate", "Migrate the catalog to the current schema version."),
 ]:

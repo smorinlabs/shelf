@@ -4,7 +4,7 @@ import fcntl
 import os
 import tempfile
 import time
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager, suppress
 from pathlib import Path
 
@@ -29,7 +29,7 @@ def atomic_write_text(path: Path, text: str) -> None:
 
 
 @contextmanager
-def library_lock(root: Path, timeout: float | None = None) -> Iterator[None]:
+def library_lock(root: Path, timeout: float | None = None) -> Generator[None]:
     """Exclusive advisory lock at <root>/.shelf.lock; ConflictError on timeout."""
     fh = open(root / LOCK_FILENAME, "a+")
     try:
