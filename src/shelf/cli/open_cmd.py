@@ -10,7 +10,7 @@ import click
 
 from shelf.cli.library import regen_cmd
 from shelf.cli.runtime import get_config, get_library, scope_option
-from shelf.server.serve import serve
+from shelf.server.serve import make_server, serve
 
 
 def _launch(url: str, browser: str | None) -> None:
@@ -52,9 +52,14 @@ def _serve_blocking(server: BaseServer) -> None:
 
 @click.command("open")
 @click.option("--static", "static_", is_flag=True, help="Open the on-disk static index.")
+@click.option(
+    "--no-browser",
+    is_flag=True,
+    help="Serve on the configured port without opening a browser (used by 'shelf service').",
+)
 @scope_option()
 @click.pass_context
-def open_cmd(ctx: click.Context, static_: bool) -> None:
+def open_cmd(ctx: click.Context, static_: bool, no_browser: bool) -> None:
     """Open the library UI."""
     root = get_library(ctx)
     cfg = get_config(ctx)
@@ -65,6 +70,17 @@ def open_cmd(ctx: click.Context, static_: bool) -> None:
         return
 
     port = cfg.server_port
+    if no_browser:
+        if _probe(port):
+            click.echo(f"already serving on http://127.0.0.1:{port}")
+            return
+        try:  # a background service must own its fixed port, never fall back to a random one
+            server = make_server(root, port)
+        except OSError as exc:
+            raise click.ClickException(f"port {port} is in use by another program: {exc}") from exc
+        click.echo(f"serving {root} on http://127.0.0.1:{port}")
+        _serve_blocking(server)
+        return
     if _probe(port):
         _launch(f"http://127.0.0.1:{port}", cfg.browser)
         return

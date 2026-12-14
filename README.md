@@ -446,6 +446,7 @@ shelf
 ├── regen                        regenerate index.html
 ├── migrate                      upgrade catalog.json's schema
 ├── open                         open the library UI
+├── service install | uninstall | status   keep the UI running at login (macOS)
 ├── path [config|index]          print resolved locations
 └── agent (skill)                install the agent skills
     ├── install                  copy or link the skills into skill folders
@@ -775,10 +776,32 @@ migrate. Every command refuses a schema newer than the CLI supports.
 ### `shelf open`
 
 ```bash
-shelf open [--static]
+shelf open [--static] [--no-browser]
 ```
 
 Opens the library UI. See [The library UI](#the-library-ui).
+
+`--no-browser` serves the library on the configured port without opening a
+browser, and never falls back to another port. If a shelf server already
+answers on that port it exits 0 instead, so a background service does not start
+a duplicate. `shelf service` uses it.
+
+### `shelf service`
+
+```bash
+shelf service install | uninstall | status
+```
+
+macOS only. `install` writes a LaunchAgent
+(`~/Library/LaunchAgents/com.smorinlabs.shelf.plist`) that runs
+`shelf open --scope user --no-browser` at login and restarts it if it crashes, so
+the viewer is always at `http://127.0.0.1:<port>`; its log is
+`~/Library/Logs/shelf.log`. `status` shows whether it is installed and running,
+and `uninstall` stops it and removes it from login.
+
+The server refuses any request whose `Host` header is not `127.0.0.1`,
+`localhost` or `[::1]` on its own port, so a page that rebinds a foreign domain
+to your machine cannot read the library.
 
 ---
 

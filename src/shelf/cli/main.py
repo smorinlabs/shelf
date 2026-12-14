@@ -17,6 +17,7 @@ from shelf.cli.doc_variants import format_add, format_delete
 from shelf.cli.library import init_cmd, migrate_cmd, path_cmd, regen_cmd
 from shelf.cli.open_cmd import open_cmd
 from shelf.cli.publish_cmd import publish_cmd
+from shelf.cli.service_cmd import service_group
 
 _VERSION = version("shelf")
 
@@ -97,6 +98,7 @@ agent_group.add_command(agent_cmd.uninstall_cmd)
 cli.add_command(agent_group, "skill")
 
 cli.add_command(open_cmd)
+cli.add_command(service_group)
 
 cli.add_command(audit_cmd)
 cli.add_command(init_cmd)
