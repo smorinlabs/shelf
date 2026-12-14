@@ -886,7 +886,30 @@ offers:
   characters and matches at the start of a word score higher.
 - Grouping by subject: topical documents under their topic, repo documents
   under their repo with `subject` sub-headings. A toggle regroups by kind.
-- One row per format variant, each with its own copy actions.
+  Repo, topic, kind and tag names are shown title-cased, with common acronyms
+  kept in capitals.
+- Three dropdowns above the list: filter by kind, filter by format, and sort
+  (newest or oldest created, newest or oldest modified, name A–Z or Z–A). The
+  sort is remembered; the default is newest created. The sidebar counts follow
+  the filters. The header stays on one line, dropping its count and then its
+  label when the list is narrow.
+- Colour-coded badges: one hue per file format, with the primary format
+  filled, and one per kind. A document whose primary file has not changed in
+  60 days shows a Stale badge.
+- A preview pane on the right, 1200px wide by default. Drag its left edge to
+  resize it (the width is remembered, double-click resets it, and the arrow
+  keys resize it when the edge is focused); it never squeezes the list below
+  420px, and an edge pulled past a limit springs back. `[` and `]` hide and
+  show the sidebar and the pane.
+- Two tabs in the pane, and the last one used is remembered. **Preview** fills
+  the pane with the rendered document (HTML, or Markdown in enhanced mode)
+  under a bar with its kind, title and an Open button; other formats show the
+  short preview. **Details** lists the description, anchor, kind, created,
+  written and last-modified dates, total size and each file's size, the
+  folder, the path the document was imported from, whether it is published,
+  and its tags, with one row of actions per format variant: Open, Copy path
+  and Copy source (the raw Markdown or HTML).
+- A failed copy says so and leaves the clipboard as it was.
 
 | Mode | How to open | Search and browse | Copy absolute path | Copy contents and inline HTML |
 |---|---|---|---|---|
@@ -894,8 +917,8 @@ offers:
 | **Enhanced** | `shelf open` | ✓ | ✓ | ✓ |
 
 Browsers block a `file://` page from reading the files next to it. That is
-why copy-contents and inline HTML rendering need enhanced mode, which serves
-the library over HTTP.
+why Copy source and inline Markdown rendering need enhanced mode, which serves
+the library over HTTP. A published site never includes the imported-from path.
 
 `shelf open` behaves as follows:
 
