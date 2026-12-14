@@ -40,6 +40,12 @@ class LibraryRequestHandler(SimpleHTTPRequestHandler):
         if self._host_allowed():
             super().do_HEAD()
 
+    def log_request(self, code="-", size="-") -> None:
+        """Skip the viewer's live-reload polls (HEAD every few seconds) so logs stay readable."""
+        if self.command == "HEAD" and str(code) in {"200", "304"}:
+            return
+        super().log_request(code, size)
+
     def _resolve_url_path(self, url: str) -> Path | None:
         request_path = urllib.parse.urlsplit(url).path
         decoded_path = urllib.parse.unquote(request_path)

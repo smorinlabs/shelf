@@ -287,7 +287,7 @@ def _request_with_host(port, host, method="GET", path="/"):
 
 
 @pytest.mark.parametrize("method", ["GET", "HEAD"])
-@pytest.mark.parametrize("path", ["/", "/index.html", "/catalog.json"])
+@pytest.mark.parametrize("path", ["/", "/index.html", "/catalog.json", "/search.json"])
 def test_foreign_host_header_is_refused(running_server, method, path):
     """A page on evil.example rebound to 127.0.0.1 must not read the library."""
     _server, port, _base = running_server

@@ -218,9 +218,13 @@ a.pa-btn { text-decoration: none; }
 .list-empty .pa-btn { margin-top: 6px; }
 
 /* ---------------- ⌘K palette ---------------- */
-.scrim { position: fixed; inset: 0; background: rgba(42,36,32,.42); backdrop-filter: blur(2px); display: none; z-index: 100; align-items: flex-start; justify-content: center; padding-top: 12vh; }
-.scrim.open { display: flex; }
-.palette { width: min(620px, 92vw); background: var(--card); border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 30px 70px rgba(42,24,18,.34); overflow: hidden; }
+.scrim { position: fixed; inset: 0; background: rgba(42,36,32,.42); backdrop-filter: blur(2px); display: none; z-index: 100; align-items: flex-start; justify-content: center; padding-top: 9px; }
+.scrim.open { display: flex; animation: scrimIn .16s ease-out; }
+.scrim.open .palette { animation: palIn .26s cubic-bezier(.2,.8,.2,1); }
+@keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+/* starts as the search bar's own outline (440px wide, one row tall) and opens downward */
+@keyframes palIn { from { opacity: .4; clip-path: inset(0 max(0px, calc(50% - 220px)) calc(100% - 38px) max(0px, calc(50% - 220px)) round 10px); } to { opacity: 1; clip-path: inset(0 0 0 0 round 15px); } }
+.palette { width: min(620px, 92vw); background: rgba(251,248,242,.86); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 30px 70px rgba(42,24,18,.34); overflow: hidden; }
 .pal-in { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line2); }
 .pal-in .pr { font-family: var(--mono); color: var(--ox); font-size: 18px; }
 .pal-in input { flex: 1; border: none; background: none; font-family: var(--mono); font-size: 17px; color: var(--ink); }
@@ -234,6 +238,7 @@ a.pa-btn { text-decoration: none; }
 .pal-item .ptl { display: flex; align-items: center; gap: 9px; }
 .pal-item .ptt { font-family: var(--serif); font-size: 14.5px; font-weight: 500; }
 .pal-item .pd { font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pal-item .pd mark { background: #F3E3B5; color: var(--ink); border-radius: 3px; padding: 0 2px; }
 .pal-item.sel { background: var(--ox-soft); }
 .pal-item.sel .ptt { color: var(--ox); }
 .pal-item .pr2 { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 11px; color: var(--dim); }
@@ -259,6 +264,7 @@ button:active:not([disabled]), a.pa-btn:active, .kbar:active { transform: scale(
   .list-head, .grp { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .prev-tabs { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .scrim { backdrop-filter: none; background: rgba(42,36,32,.7); }
+  .palette { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) {
   :root { --line: #b3a78f; --line2: #c8bea9; --faint: #776d5a; --dim: #574f42; }
@@ -328,7 +334,7 @@ button:active:not([disabled]), a.pa-btn:active, .kbar:active { transform: scale(
       <span class="esc">Esc</span>
     </div>
     <div class="pal-results" id="palresults"></div>
-    <div class="pal-foot"><span><b>↑↓</b> Move</span><span><b>⏎</b> Copy path</span><span><b>⌥⏎</b> Copy source</span><span><b>Esc</b> Close</span></div>
+    <div class="pal-foot"><span><b>↑↓</b> Move</span><span><b>⏎</b> Show</span><span><b>⇧⏎</b> Copy path</span><span><b>⌥⏎</b> Copy source</span><span><b>Esc</b> Close</span></div>
   </div>
 </div>
 
@@ -337,6 +343,8 @@ button:active:not([disabled]), a.pa-btn:active, .kbar:active { transform: scale(
 <script>
 /* ---------------- data ---------------- */
 const ENHANCED = location.protocol !== "file:";
+// Served by `shelf open` on this machine (not a published copy).
+const LIVE = ENHANCED && /^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname);
 const PAGE = __SHELF_DATA__;
 const ROOT = PAGE.root;
 const DOCS = PAGE.docs;
@@ -534,6 +542,7 @@ function renderList(){
       visRows.push({doc:d, el:row});
     });
   });
+  if(pendingDoc){ const i = visRows.findIndex(r=>r.doc.id===pendingDoc); if(i>=0) sel=i; pendingDoc=null; }
   if(sel>=visRows.length) sel = Math.max(0, visRows.length-1);
   paint();
 }
@@ -541,8 +550,34 @@ function paint(){
   visRows.forEach((r,i)=> r.el.classList.toggle("sel", i===sel));
   renderPreview(visRows[sel] ? visRows[sel].doc : null);
   if(visRows[sel]) visRows[sel].el.scrollIntoView({block:"nearest"});
+  writeHash();
 }
 
+/* ---------------- link state (#view=…&doc=…) ---------------- */
+// Everything that decides what is on screen lives in the URL hash, so a reload, a
+// bookmark or a pasted link lands on the same view, filters, document and tab.
+let pendingDoc = null;
+function applyHash(){
+  const p = new URLSearchParams(location.hash.slice(1));
+  view = ["subject","kind"].includes(p.get("view")) ? p.get("view") : "subject";
+  filter = p.get("group") ? {group:p.get("group")} : p.get("kind") ? {kind:p.get("kind")} : null;
+  typeFilter = p.get("type") || "";
+  fmtFilter = p.get("format") || "";
+  if(p.get("tab")==="preview" || p.get("tab")==="details") prevTab = p.get("tab");
+  pendingDoc = p.get("doc");
+}
+function writeHash(){
+  const p = new URLSearchParams();
+  if(view!=="subject") p.set("view", view);
+  if(filter && filter.group) p.set("group", filter.group);
+  if(filter && filter.kind) p.set("kind", filter.kind);
+  if(typeFilter) p.set("type", typeFilter);
+  if(fmtFilter) p.set("format", fmtFilter);
+  const d = visRows[sel] && visRows[sel].doc; if(d) p.set("doc", d.id);
+  if(prevTab!=="preview") p.set("tab", prevTab);
+  const h = p.toString();
+  if(h !== location.hash.slice(1)) history.replaceState(null, "", h ? "#"+h : location.pathname + location.search);
+}
 function syncControls(){
   document.querySelectorAll("#viewseg button").forEach(x=> x.classList.toggle("on", x.dataset.v===view));
   const ts = document.getElementById("typesel"), fs = document.getElementById("fmtsel");
@@ -605,7 +640,7 @@ function renderPreview(d){
     prev.querySelectorAll("[data-tab]").forEach(b=> b.addEventListener("click", e=>{
       e.stopPropagation(); if(b.dataset.tab===prevTab) return;
       prevTab = b.dataset.tab; try { localStorage.setItem("shelf.prevTab", prevTab); } catch(err){}
-      renderPreview(d);
+      renderPreview(d); writeHash();
     }));
     document.getElementById("prevclose").addEventListener("click", ()=> app.dataset.prev = "closed");
   };
@@ -671,7 +706,27 @@ const scrim = document.getElementById("scrim");
 const palinput = document.getElementById("palinput");
 const palresults = document.getElementById("palresults");
 let palRows = [], palSel = 0;
-function openPalette(){ scrim.classList.add("open"); palinput.value=""; renderPalette(""); palinput.focus(); }
+function openPalette(){ scrim.classList.add("open"); palinput.value=""; renderPalette(""); palinput.focus(); loadSearch(); }
+// Full text lives in search.json (index.html stays small); fetched once, on first search.
+let searchLoad = null;
+function loadSearch(){
+  if(searchLoad || !ENHANCED) return;
+  searchLoad = fetch("search.json", {cache:"no-store"}).then(r=> r.ok ? r.json() : {docs:{}}).then(j=>{
+    const texts = (j && j.docs) || {};
+    DOCS.forEach(d=>{ d.body = texts[d.id] || ""; d.bodyLower = d.body.toLowerCase(); });
+    if(scrim.classList.contains("open") && palinput.value.trim()) renderPalette(palinput.value);
+  }).catch(()=>{});
+}
+function bodyExcerpt(d, q){
+  if(!d.bodyLower) return "";
+  const words = q.split(/\s+/).filter(Boolean);
+  const at = words.map(w=> d.bodyLower.indexOf(w)).filter(i=> i>=0).sort((a,b)=>a-b)[0];
+  if(at===undefined) return "";
+  const from = Math.max(0, at-40), text = d.body.slice(from, at+80);
+  let out = esc(text);
+  words.forEach(w=>{ const re = new RegExp("(" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig"); out = out.replace(re, "<mark>$1</mark>"); });
+  return (from>0 ? "…" : "") + out + "…";
+}
 function closePalette(){ scrim.classList.remove("open"); }
 /* fuzzy:start */
 // Fuzzy match: every query character must appear in order. Each hit scores 1, plus 2 when it
@@ -689,6 +744,9 @@ function fuzzyScore(text, q){
 // Every query word must match some field; titles count double. 0 means no match.
 function scoreMatch(d, q){ const fields=[[d.title,2],[d.description||"",1],[d.tags.join(" "),1],[d.id,1],[d.anchor.subject||"",1]]; let total=0;
   for(const word of q.split(/\s+/).filter(Boolean)){ let best=0; for(const [text,weight] of fields) best=Math.max(best, weight*fuzzyScore(text, word));
+    // Full text (loaded from search.json) counts only as an exact substring. It outranks a loose
+    // fuzzy hit but stays below a real title or description match.
+    if(d.bodyLower && d.bodyLower.includes(word)) best=Math.max(best, 3*word.length);
     if(!best) return 0; total+=best; }
   return total; }
 function rankDocs(ds, q){ return ds.map(d=>({d, s:scoreMatch(d,q)})).filter(r=>r.s>0).sort((a,b)=>b.s-a.s).map(r=>r.d); }
@@ -707,17 +765,20 @@ function renderPalette(q){
       const i = palRows.length; palRows.push(d);
       html += `<div class="pal-item" data-i="${i}">
         <div class="pl"><div class="ptl"><span class="ptt">${esc(d.title)}</span><span class="kind k-${esc(d.kind)}">${esc(pretty(d.kind))}</span></div>
-          <div class="pd">${d.snippet.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().slice(0,64)+"…"}</div></div>
+          <div class="pd">${(q && !metaHasWords(d, q) && bodyExcerpt(d, q)) || d.snippet.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().slice(0,64)+"…"}</div></div>
         <div class="pr2"><span class="added">${esc(formatAdded(d.added))}</span><span>${d.formats.map(x=>esc(x.f.toUpperCase())).join(" · ")}</span><span class="ent">⏎</span></div></div>`;
     });
   });
   palresults.innerHTML = html;
   palresults.querySelectorAll(".pal-item").forEach(el=>{
-    el.addEventListener("click", ()=>{ palSel=+el.dataset.i; paintPalette(); enterPalette(false); });
+    el.addEventListener("click", ()=>{ palSel=+el.dataset.i; paintPalette(); enterPalette("show"); });
     el.addEventListener("mousemove", ()=>{ palSel=+el.dataset.i; paintPalette(); });
   });
   paintPalette();
 }
+// Whether every query word literally appears in the metadata; when not, the palette shows
+// where the words appear in the full text instead of the opening lines.
+function metaHasWords(d, q){ const meta=[d.title, d.description||"", d.tags.join(" "), d.id, d.anchor.subject||""].join(" ").toLowerCase(); return q.split(/\s+/).filter(Boolean).every(w=> meta.includes(w)); }
 function groupsForList(ds){
   const groups=[];
   REPO_ORDER.forEach(g=>{ const items=ds.filter(d=>d.anchor.type==="repo"&&d.anchor.group===g); if(items.length) groups.push({label:pretty(g), sub:pretty(items[0].anchor.subject), items}); });
@@ -725,16 +786,28 @@ function groupsForList(ds){
   return groups;
 }
 function paintPalette(){ palresults.querySelectorAll(".pal-item").forEach((el,i)=>{ const on=(+el.dataset.i===palSel); el.classList.toggle("sel",on); if(on) el.scrollIntoView({block:"nearest"}); }); }
-function enterPalette(source){
+function enterPalette(how){
   const d=palRows[palSel]; if(!d) return; const p=primary(d);
   closePalette();
-  if(source) copySourceOf(p); else copy(absPath(d,p.f), "Copied path");
+  if(how==="path") copy(absPath(d,p.f), "Copied path");
+  else if(how==="source") copySourceOf(p);
+  else revealDoc(d.id);
 }
 function copySourceOf(p){
   if(!ENHANCED) notify("Copy source works when the library is opened with shelf open", "", true);
   else if(!p.text) notify(`${String(p.f).toUpperCase()} files have no text source to copy`, "", true);
   else copySource(p.path);
 }
+// Select a document in the list and show it, switching tabs or clearing filters that hide it.
+function revealDoc(id){
+  const d = DOCS.find(x=> x.id===id); if(!d) return;
+  if(typeFilter && d.kind!==typeFilter) typeFilter = "";
+  if(fmtFilter && !d.formats.some(x=> x.f===fmtFilter)) fmtFilter = "";
+  if(filter && ((filter.group && d.anchor.group!==filter.group) || (filter.kind && d.kind!==filter.kind))) filter = null;
+  pendingDoc = id; app.dataset.prev = "open"; fitPrev();
+  syncControls(); renderSidebar(); renderList();
+}
+
 /* ---------------- events ---------------- */
 const app = document.getElementById("app");
 document.getElementById("collapse").addEventListener("click", ()=>{ app.dataset.side="closed"; fitPrev(); });
@@ -758,6 +831,7 @@ const sortsel = document.getElementById("sortsel");
 sortsel.innerHTML = Object.entries(SORTS).map(([k,[label]])=>`<option value="${k}">${esc(label)}</option>`).join("");
 sortsel.value = sortKey;
 sortsel.addEventListener("change", ()=>{ sortKey=sortsel.value; try { localStorage.setItem("shelf.sort", sortKey); } catch(e){} renderList(); sortsel.blur(); });
+window.addEventListener("hashchange", ()=>{ applyHash(); syncControls(); renderSidebar(); renderList(); });
 scrim.addEventListener("click", e=>{ if(e.target===scrim) closePalette(); });
 
 /* ---------------- preview pane width (drag the left-edge grip) ---------------- */
@@ -801,7 +875,7 @@ document.addEventListener("keydown", e=>{
     if(k==="Escape"){ e.preventDefault(); closePalette(); }
     else if(k==="ArrowDown"){ e.preventDefault(); palSel=Math.min(palRows.length-1,palSel+1); paintPalette(); }
     else if(k==="ArrowUp"){ e.preventDefault(); palSel=Math.max(0,palSel-1); paintPalette(); }
-    else if(k==="Enter"){ e.preventDefault(); enterPalette(e.altKey); }
+    else if(k==="Enter"){ e.preventDefault(); enterPalette(e.shiftKey ? "path" : e.altKey ? "source" : "show"); }
     return;
   }
   // main list nav (only when not typing in a field)
@@ -816,10 +890,28 @@ document.addEventListener("keydown", e=>{
 
 /* ---------------- init ---------------- */
 document.querySelector(".mode").innerHTML = ENHANCED ? `<span class="dot"></span> Enhanced · copy source on` : `<span class="dot off"></span> Core · copy source off`;
+if(ENHANCED) document.getElementById("kbartxt").textContent = "Search titles, descriptions, tags and full text…";
 setPrevWidth(savedPrev, false);
-syncControls();
+applyHash(); syncControls();
 renderSidebar(); renderList();
 
+/* ---------------- live reload ---------------- */
+// Served locally, the page watches index.html and reloads when the library changes (a
+// report added, updated or deleted). The hash keeps the view, filters and selection.
+let lastStamp = null;
+function stampOf(r){ return (r.headers.get("Last-Modified")||"") + "|" + (r.headers.get("Content-Length")||""); }
+function checkForUpdates(){
+  if(document.visibilityState!=="visible") return;
+  fetch("index.html", {method:"HEAD", cache:"no-store"}).then(r=>{
+    if(!r.ok) return;
+    const stamp = stampOf(r);
+    if(lastStamp===null){ lastStamp = stamp; return; }
+    if(stamp===lastStamp) return;
+    if(scrim.classList.contains("open") || app.classList.contains("resizing")) return;  // retry next tick
+    writeHash(); location.reload();
+  }).catch(()=>{});
+}
+if(LIVE){ checkForUpdates(); setInterval(checkForUpdates, 2500); document.addEventListener("visibilitychange", checkForUpdates); }
 </script>
 </body>
 </html>
