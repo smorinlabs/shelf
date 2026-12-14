@@ -99,6 +99,8 @@ def render_index(
                 "updated": updated,
                 "doc_date": doc.get("doc_date"),
                 "publish": doc.get("publish") is True,
+                "archived": doc.get("archived") is True,
+                "star": doc.get("star"),
                 "imported_from": doc.get("source"),
                 "folder": posixpath.dirname(paths[0]) if paths else None,
             }
@@ -107,6 +109,9 @@ def render_index(
     page_data = {
         "root": root,
         "source": source,
+        # Filled in only by the local server's response (server/serve.py), never on disk.
+        # Empty means saving is unavailable: a file:// page, a published site, an old server.
+        "token": "",
         "docs": page_docs,
         "topics": list(raw.get("topics", [])),
         "kinds": list(raw.get("kinds", [])),

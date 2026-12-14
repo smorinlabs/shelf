@@ -609,7 +609,7 @@ Changes metadata only. It rewrites the catalog and never moves files.
 shelf doc update ID [field options] [--dry-run]
 ```
 
-| Freely editable | `--title`, `--description`, `--kind`, `--add-tag` / `--remove-tag` (repeatable), `--set-tags a,b,c`, `--primary`, `--doc-date` / `--clear-doc-date`, `--source`, and for repo-anchored documents `--repo-url`, `--subject` / `--clear-subject` |
+| Freely editable | `--title`, `--description`, `--kind`, `--add-tag` / `--remove-tag` (repeatable), `--set-tags a,b,c`, `--primary`, `--doc-date` / `--clear-doc-date`, `--source`, `--archive` / `--unarchive`, `--star` / `--unstar`, and for repo-anchored documents `--repo-url`, `--subject` / `--clear-subject` |
 |---|---|
 | Needs `--force` | `--added DATE`. This puts the slug's date prefix out of sync with `added`; to change the date and the slug together, use `shelf doc rename`. |
 | Rejected | `--topic`, `--repo`. These move the folder, so use `shelf doc move`. |
@@ -620,6 +620,11 @@ A new `--title` changes only the display title. The slug stays the same.
 ```text
 tags: ['python', 'uv'] -> ['python', 'uv', 'pep723']
 ```
+
+`--archive` moves a document to the UI's Archived view and out of every other
+view; `--unarchive` brings it back. `--star` adds it to the UI's Starred list,
+after every document already there; starring a starred document keeps its
+place, and `--unstar` removes it.
 
 ### `shelf doc move`
 
@@ -777,6 +782,9 @@ Upgrades `catalog.json` to the current `schema_version` and regenerates the
 index. It does nothing when the schema is already current. Read commands work
 on older supported schemas. Mutating commands refuse an old schema until you
 migrate. Every command refuses a schema newer than the CLI supports.
+
+Schema 3 adds `archived` (false) and `star` (none) to every document and
+changes nothing else.
 
 ### `shelf open`
 

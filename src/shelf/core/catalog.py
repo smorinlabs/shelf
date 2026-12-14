@@ -15,7 +15,7 @@ from shelf.core.errors import SchemaTooOldError
 from shelf.core.index import SEARCH_FILENAME, render_index, render_search
 from shelf.core.preview import build_file_stats, build_search_texts, build_snippets
 
-CURRENT_SCHEMA_VERSION = 2
+CURRENT_SCHEMA_VERSION = 3
 CATALOG_FILENAME = "catalog.json"
 SEED_KINDS = [
     "reference",
@@ -60,6 +60,8 @@ class Document:
     doc_date: str | None = None
     source: str | None = None
     publish: bool = False
+    archived: bool = False
+    star: int | None = None  # position among starred documents; None when not starred
 
     def to_dict(self) -> dict:
         out: dict = {
@@ -80,6 +82,8 @@ class Document:
             doc_date=self.doc_date,
             source=self.source,
             publish=self.publish,
+            archived=self.archived,
+            star=self.star,
         )
         return out
 
@@ -100,7 +104,18 @@ class Document:
             doc_date=raw.get("doc_date"),
             source=raw.get("source"),
             publish=raw.get("publish", False) is True,
+            archived=raw.get("archived", False) is True,
+            star=_star(raw.get("star")),
         )
+
+
+def _star(value: object) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
+
+
+def next_star(documents: list[Document]) -> int:
+    """The position a newly starred document takes: after every existing star."""
+    return max((d.star for d in documents if d.star is not None), default=0) + 1
 
 
 @dataclass

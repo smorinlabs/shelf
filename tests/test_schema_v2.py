@@ -99,7 +99,7 @@ def test_migration_from_v1_loses_nothing(isolated_env):
     r = run(["migrate"])
     assert r.exit_code == 0, r.output
     after = _catalog(root)
-    assert after["schema_version"] == 2 == CURRENT_SCHEMA_VERSION
+    assert after["schema_version"] == CURRENT_SCHEMA_VERSION
     assert after["shelf_version"] == version("shelf")
     assert after["topics"] == before["topics"]
     assert after["kinds"] == before["kinds"]
@@ -107,18 +107,18 @@ def test_migration_from_v1_loses_nothing(isolated_env):
     by_id = {d["id"]: d for d in after["documents"]}
     for old in V1_DOCS:
         new = by_id[old["id"]]
-        assert set(new) - set(old) == {"publish"}, new
-        assert new["publish"] is False
+        assert set(new) - set(old) == {"publish", "archived", "star"}, new
+        assert new["publish"] is False and new["archived"] is False and new["star"] is None
         assert {k: new[k] for k in old} == old
 
 
-def test_migration_chain_from_v0_reaches_v2(isolated_env):
+def test_migration_chain_from_v0_reaches_current(isolated_env):
     root = _init()
     raw = _catalog(root)
     del raw["schema_version"]
     (root / "catalog.json").write_text(json.dumps(raw))
     assert run(["migrate"]).exit_code == 0
-    assert _catalog(root)["schema_version"] == 2
+    assert _catalog(root)["schema_version"] == CURRENT_SCHEMA_VERSION
 
 
 def test_v1_catalog_reads_but_refuses_writes_until_migrated(isolated_env):
