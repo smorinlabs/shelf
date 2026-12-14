@@ -37,10 +37,10 @@ from shelf.core.catalog import (
 from shelf.core.config import CONFIG_FILENAME, PROJECT_DIR, save_config
 from shelf.core.errors import ConflictError
 from shelf.core.git import git_commit_all
-from shelf.core.index import render_index
+from shelf.core.index import SEARCH_FILENAME, render_index, render_search
 from shelf.core.migrations import MIGRATIONS
 from shelf.core.paths import DEFAULT_PROJECT_LIBRARY, default_library_path
-from shelf.core.preview import build_snippets
+from shelf.core.preview import build_file_stats, build_search_texts, build_snippets
 
 README_TEXT = "# shelf library\n\nManaged by the `shelf` CLI — do not edit catalog.json by hand.\n"
 
@@ -234,8 +234,10 @@ def _init_project(ctx: click.Context, library_: str | None, force: bool, yes: bo
         (root / "README.md").write_text(README_TEXT, encoding="utf-8")
     rel_posix = root.relative_to(top).as_posix()
     literal = re.sub(r"([\\*?\[\]])", r"\\\1", rel_posix)  # gitignore treats these as globs
-    index_entry = "/index.html" if rel_posix == "." else f"/{literal}/index.html"
-    git_core.append_gitignore(top, [".shelf.lock", index_entry])
+    prefix = "" if rel_posix == "." else f"/{literal}"
+    git_core.append_gitignore(
+        top, [".shelf.lock", f"{prefix}/index.html", f"{prefix}/{SEARCH_FILENAME}"]
+    )
     cfg_path.parent.mkdir(parents=True, exist_ok=True)
     atomic_write_text(cfg_path, tomli_w.dumps({"library": rel_posix, "remove-source": False}))
     click.echo(f"initialized project library at {root}")
@@ -301,10 +303,15 @@ def regen_cmd(
         if dry_run:
             click.echo(json.dumps(report) if json_ else "would regenerate index.html")
             return
-        snips = build_snippets(root, raw.get("documents", []))
-        atomic_write_text(root / "index.html", render_index(catalog_text, snips))
+        docs = raw.get("documents", [])
+        snips = build_snippets(root, docs)
+        index_text = render_index(catalog_text, snips, stats=build_file_stats(root, docs))
+        atomic_write_text(root / "index.html", index_text)
+        atomic_write_text(root / SEARCH_FILENAME, render_search(build_search_texts(root, docs)))
     if commit:
-        git_commit_all(root, commit_message or auto_message("regen"), ["index.html"])
+        git_commit_all(
+            root, commit_message or auto_message("regen"), ["index.html", SEARCH_FILENAME]
+        )
     click.echo(json.dumps(report) if json_ else "regenerated index.html")
 
 

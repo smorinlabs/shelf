@@ -12,12 +12,23 @@ import click
 
 from shelf.core.atomic import atomic_write_text
 from shelf.core.errors import SchemaTooOldError
-from shelf.core.index import render_index
-from shelf.core.preview import build_snippets
+from shelf.core.index import SEARCH_FILENAME, render_index, render_search
+from shelf.core.preview import build_file_stats, build_search_texts, build_snippets
 
 CURRENT_SCHEMA_VERSION = 2
 CATALOG_FILENAME = "catalog.json"
-SEED_KINDS = ["reference", "explainer", "tutorial", "playbook", "spec", "cheatsheet"]
+SEED_KINDS = [
+    "reference",
+    "explainer",
+    "tutorial",
+    "playbook",
+    "spec",
+    "cheatsheet",
+    "proposal",
+    "report",
+    "plan",
+    "review",
+]
 
 
 @dataclass
@@ -165,7 +176,9 @@ def commit_library(root: Path, catalog: Catalog) -> None:
     catalog.schema_version = CURRENT_SCHEMA_VERSION
     catalog.shelf_version = version("shelf")
     catalog_text = dumps_catalog(catalog)
-    snips = build_snippets(root, [doc.to_dict() for doc in catalog.documents])
-    index_text = render_index(catalog_text, snips)
+    docs = [doc.to_dict() for doc in catalog.documents]
+    snips = build_snippets(root, docs)
+    index_text = render_index(catalog_text, snips, stats=build_file_stats(root, docs))
     atomic_write_text(root / CATALOG_FILENAME, catalog_text)
     atomic_write_text(root / "index.html", index_text)
+    atomic_write_text(root / SEARCH_FILENAME, render_search(build_search_texts(root, docs)))

@@ -25,7 +25,26 @@ class LibraryRequestHandler(SimpleHTTPRequestHandler):
     """Serve one library without allowing resolved paths to leave its root."""
 
     library_root = Path()
+    allowed_hosts: frozenset[str] = frozenset()
     _translated_target: Path | None = None
+
+    def _host_allowed(self) -> bool:
+        """Refuse any Host but loopback on our port: a DNS-rebound page must not read it."""
+        host = (self.headers.get("Host") or "").strip().lower()
+        if host in self.allowed_hosts:
+            return True
+        self.send_error(403, "Host not allowed")
+        return False
+
+    def do_HEAD(self) -> None:
+        if self._host_allowed():
+            super().do_HEAD()
+
+    def log_request(self, code="-", size="-") -> None:
+        """Skip the viewer's live-reload polls (HEAD every few seconds) so logs stay readable."""
+        if self.command == "HEAD" and str(code) in {"200", "304"}:
+            return
+        super().log_request(code, size)
 
     def _resolve_url_path(self, url: str) -> Path | None:
         request_path = urllib.parse.urlsplit(url).path
@@ -61,6 +80,8 @@ class LibraryRequestHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self) -> None:
         """Serve the live index with response-only PAGE.root injection."""
+        if not self._host_allowed():
+            return
         if urllib.parse.urlsplit(self.path).path != "/":
             super().do_GET()
             return
@@ -103,7 +124,12 @@ def make_server(root: Path, port: int) -> ThreadingHTTPServer:
         pass
 
     RootedLibraryRequestHandler.library_root = resolved_root
-    return ThreadingHTTPServer(("127.0.0.1", port), RootedLibraryRequestHandler)
+    server = ThreadingHTTPServer(("127.0.0.1", port), RootedLibraryRequestHandler)
+    bound = server.server_address[1]  # port 0 binds an ephemeral port; allow the real one
+    RootedLibraryRequestHandler.allowed_hosts = frozenset(
+        f"{name}:{bound}" for name in ("127.0.0.1", "localhost", "[::1]")
+    )
+    return server
 
 
 def serve(root: Path, port: int) -> tuple[ThreadingHTTPServer, int]:

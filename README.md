@@ -57,8 +57,9 @@ agent ▸  Found 2026-10-24-cli-extension-prd (spec, flox-cli). Reading it now.
 
 > [!WARNING]
 > **`shelf doc add` deletes the original file by default**, after the document
-> has been copied into the library and everything else has succeeded.
-> To keep the original, pass `--no-remove-source`, or set
+> has been copied into the library and everything else has succeeded. This
+> includes any `--assets` files and folders you passed (never anything already
+> inside the library). To keep the original, pass `--no-remove-source`, or set
 > `remove-source = false` in the [config file](#configuration). The shelf skill
 > always asks you which you want.
 
@@ -266,6 +267,7 @@ Which agent starts is decided in this order:
 ~/.local/share/shelf/              # default location; `shelf path` prints yours
 ├── catalog.json                   # source of truth, written only by the CLI
 ├── index.html                     # generated UI, rewritten on every change
+├── search.json                    # full text for the UI's search, rewritten with index.html
 ├── README.md
 └── docs/
     ├── repos/<repo-name>/<YYYY-MM-DD-slug>/…     # repo-anchored documents
@@ -309,12 +311,14 @@ exclusive lock, `.shelf.lock`, so two commands never interleave.
 |---|---|---|
 | **Anchor** | *Repo-anchored*: `--repo <name>` or `--repo <owner>/<repo>`, plus `--repo-url` and an optional `--subject` label. *Topical*: `--topic <name>`. Exactly one per document. | The anchor decides the folder: `docs/repos/` or `docs/topics/`. |
 | **Topic** | A coarse bucket, such as `dev-tooling` | **Governed growth.** A new library has zero topics. A topic is created only by `shelf topic add` or `--create-topic`, never silently. |
-| **Kind** | What the document *is*. Seeded with `reference`, `explainer`, `tutorial`, `playbook`, `spec`, `cheatsheet`. | **Effectively closed.** `doc add` never creates kinds; `shelf kind add` does. |
+| **Kind** | What the document *is*. Seeded with `reference`, `explainer`, `tutorial`, `playbook`, `spec`, `cheatsheet`, `proposal`, `report`, `plan`, `review`. | **Effectively closed.** `doc add` never creates kinds; `shelf kind add` does. |
 | **Tags** | Free-form, any number | No list and no confirmation. Tags carry fine-grained classification and feed search. |
 
 For repo-anchored documents, `--repo-url` is inferred from the Git remote of
-the repository that contains the source file. A `subject` becomes a
-sub-heading under the repo's group in the UI.
+the repository that contains the source file. When it cannot be inferred (the
+anchor is a product that spans several repos, or there is no local checkout),
+the document is filed without a URL. A `subject` becomes a sub-heading under
+the repo's group in the UI.
 
 A repo name has at most one `/`. `--repo obra/superpowers` files the document
 under `docs/repos/obra/superpowers/`, and the UI shows the group as
@@ -369,8 +373,9 @@ my-repo/
 ├── shelf/                     # the project library
 │   ├── catalog.json
 │   ├── index.html             # gitignored; `shelf open` and `shelf regen` rebuild it
+│   ├── search.json            # gitignored; rebuilt with index.html
 │   └── docs/topics/…
-└── .gitignore                 # init appends .shelf.lock and /shelf/index.html
+└── .gitignore                 # init appends .shelf.lock, /shelf/index.html and /shelf/search.json
 ```
 
 Shelf finds it by looking in the current directory and each parent, stopping at
@@ -446,6 +451,7 @@ shelf
 ├── regen                        regenerate index.html
 ├── migrate                      upgrade catalog.json's schema
 ├── open                         open the library UI
+├── service install | uninstall | status   keep the UI running at login (macOS)
 ├── path [config|index]          print resolved locations
 └── agent (skill)                install the agent skills
     ├── install                  copy or link the skills into skill folders
@@ -524,8 +530,8 @@ shelf init --scope project [--library RELATIVE-PATH] [--force] [--yes]
 - `--scope project` sets up a library inside the Git repo you are in (see
   [User and project libraries](#user-and-project-libraries)). It writes
   `.shelf/shelf_config.toml` at the repo top, creates `shelf/` (or the relative
-  `--library`), and appends `.shelf.lock` and the library's `index.html` to
-  `.gitignore`. It runs no `git init`, makes no commit, and leaves your user
+  `--library`), and appends `.shelf.lock` and the library's `index.html` and
+  `search.json` to `.gitignore`. It runs no `git init`, makes no commit, and leaves your user
   config alone; commit the new files yourself. It then offers
   `shelf agent install --scope project` (`--yes` accepts).
 
@@ -544,7 +550,7 @@ shelf doc add FILE… (--repo NAME | --topic NAME) --kind KIND \
 
 | Group | Options |
 |---|---|
-| Anchor (exactly one) | `--repo NAME` (`<repo>` or `<owner>/<repo>`), with `--repo-url URL` (inferred from the source file's Git remote when possible, and required when it cannot be inferred) and `--subject LABEL`; **or** `--topic NAME`, with `--create-topic` to allow a new topic |
+| Anchor (exactly one) | `--repo NAME` (`<repo>` or `<owner>/<repo>`), with `--repo-url URL` (inferred from the source file's Git remote when possible, and left empty when it cannot be inferred) and `--subject LABEL`; **or** `--topic NAME`, with `--create-topic` to allow a new topic |
 | Classification | `--kind KIND` (must already exist); `--tag TAG` (repeatable) |
 | Identity | `--title`, `--description`, `--slug` (override the derived slug; the added date is prefixed when it has none), `--primary FMT`, `--doc-date YYYY-MM-DD`, `--source TEXT` (provenance; the default is the first input file's absolute path) |
 | Input | `--assets PATH` (repeatable; files or folders copied into the document folder so relative links in HTML work); `--format EXT` (override the format inferred from the extension) |
@@ -775,10 +781,32 @@ migrate. Every command refuses a schema newer than the CLI supports.
 ### `shelf open`
 
 ```bash
-shelf open [--static]
+shelf open [--static] [--no-browser]
 ```
 
 Opens the library UI. See [The library UI](#the-library-ui).
+
+`--no-browser` serves the library on the configured port without opening a
+browser, and never falls back to another port. If a shelf server already
+answers on that port it exits 0 instead, so a background service does not start
+a duplicate. `shelf service` uses it.
+
+### `shelf service`
+
+```bash
+shelf service install | uninstall | status
+```
+
+macOS only. `install` writes a LaunchAgent
+(`~/Library/LaunchAgents/com.smorinlabs.shelf.plist`) that runs
+`shelf open --scope user --no-browser` at login and restarts it if it crashes, so
+the viewer is always at `http://127.0.0.1:<port>`; its log is
+`~/Library/Logs/shelf.log`. `status` shows whether it is installed and running,
+and `uninstall` stops it and removes it from login.
+
+The server refuses any request whose `Host` header is not `127.0.0.1`,
+`localhost` or `[::1]` on its own port, so a page that rebinds a foreign domain
+to your machine cannot read the library.
 
 ---
 
@@ -858,9 +886,44 @@ offers:
   "uv Inline Scripts". Every word of a multi-word query must match. The best
   matches come first: title matches count double, and runs of consecutive
   characters and matches at the start of a word score higher.
+- In enhanced mode, search also covers each document's full text, read from
+  `search.json` on the first search, so `index.html` stays small. A word found
+  only in the body counts as an exact match, ranks below a title or
+  description match, and shows the passage it was found in. Enter selects the
+  document in the list and shows it, clearing any filter that hides it;
+  Shift+Enter copies its path and Option+Enter copies its source. The search
+  sheet opens out of the search bar.
+- The view, filters, selected document and tab are kept in the URL, so a
+  reload, a bookmark or a pasted link lands in the same place.
+- When served by `shelf open`, the page notices when the library changes (a
+  document added, updated or deleted by any command) and reloads itself,
+  keeping its place.
 - Grouping by subject: topical documents under their topic, repo documents
   under their repo with `subject` sub-headings. A toggle regroups by kind.
-- One row per format variant, each with its own copy actions.
+  Repo, topic, kind and tag names are shown title-cased, with common acronyms
+  kept in capitals.
+- Three dropdowns above the list: filter by kind, filter by format, and sort
+  (newest or oldest created, newest or oldest modified, name A–Z or Z–A). The
+  sort is remembered; the default is newest created. The sidebar counts follow
+  the filters. The header stays on one line, dropping its count and then its
+  label when the list is narrow.
+- Colour-coded badges: one hue per file format, with the primary format
+  filled, and one per kind. A document whose primary file has not changed in
+  60 days shows a Stale badge.
+- A preview pane on the right, 1200px wide by default. Drag its left edge to
+  resize it (the width is remembered, double-click resets it, and the arrow
+  keys resize it when the edge is focused); it never squeezes the list below
+  420px, and an edge pulled past a limit springs back. `[` and `]` hide and
+  show the sidebar and the pane.
+- Two tabs in the pane, and the last one used is remembered. **Preview** fills
+  the pane with the rendered document (HTML, or Markdown in enhanced mode)
+  under a bar with its kind, title and an Open button; other formats show the
+  short preview. **Details** lists the description, anchor, kind, created,
+  written and last-modified dates, total size and each file's size, the
+  folder, the path the document was imported from, whether it is published,
+  and its tags, with one row of actions per format variant: Open, Copy path
+  and Copy source (the raw Markdown or HTML).
+- A failed copy says so and leaves the clipboard as it was.
 
 | Mode | How to open | Search and browse | Copy absolute path | Copy contents and inline HTML |
 |---|---|---|---|---|
@@ -868,8 +931,8 @@ offers:
 | **Enhanced** | `shelf open` | ✓ | ✓ | ✓ |
 
 Browsers block a `file://` page from reading the files next to it. That is
-why copy-contents and inline HTML rendering need enhanced mode, which serves
-the library over HTTP.
+why Copy source and inline Markdown rendering need enhanced mode, which serves
+the library over HTTP. A published site never includes the imported-from path.
 
 `shelf open` behaves as follows:
 

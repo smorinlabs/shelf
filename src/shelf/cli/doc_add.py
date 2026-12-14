@@ -165,9 +165,9 @@ def doc_add(
             )
         repo_ref = None
         if repo_ is not None:
+            # A repo anchor may be a product spanning several repos, or one with no local
+            # checkout, so the url is recorded when known and otherwise left empty.
             url = repo_url or infer_repo_url(paths[0])
-            if url is None:
-                raise click.ClickException("cannot infer the repo url — pass --repo-url")
             repo_ref = RepoRef(name=repo_, url=url, subject=subject)
         elif topic_ not in catalog.topics:
             if not create_topic:
@@ -251,4 +251,12 @@ def doc_add(
     if effective_remove:
         for p in paths:
             p.unlink(missing_ok=True)
+        for a in assets_:
+            ap = Path(a).resolve()
+            if ap.is_relative_to(root.resolve()):  # never delete anything inside the library
+                continue
+            if ap.is_dir():
+                shutil.rmtree(ap, ignore_errors=True)
+            else:
+                ap.unlink(missing_ok=True)
     click.echo(f"added '{slug}' ({', '.join(formats)}) -> {rel_dir}")
