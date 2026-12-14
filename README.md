@@ -816,6 +816,16 @@ The server refuses any request whose `Host` header is not `127.0.0.1`,
 `localhost` or `[::1]` on its own port, so a page that rebinds a foreign domain
 to your machine cannot read the library.
 
+The server accepts two writes, both from the library's own page only:
+`POST /api/star` and `POST /api/star-order`. Each needs a token that the server
+creates when it starts and puts only into the page it serves (never into
+`index.html` on disk), sent in a custom header, plus an `Origin` that matches
+the server and a JSON body of at most 64 KB. Another site cannot send the
+custom header without a cross-origin preflight, which the server never grants.
+The writes take the same lock and go through the same catalog code as the CLI,
+and a star order that names a different set of starred documents is refused,
+so a stale page cannot overwrite newer stars.
+
 ---
 
 ### `shelf agent` (alias `skill`)
