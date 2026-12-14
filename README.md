@@ -57,8 +57,9 @@ agent ▸  Found 2026-10-24-cli-extension-prd (spec, flox-cli). Reading it now.
 
 > [!WARNING]
 > **`shelf doc add` deletes the original file by default**, after the document
-> has been copied into the library and everything else has succeeded.
-> To keep the original, pass `--no-remove-source`, or set
+> has been copied into the library and everything else has succeeded. This
+> includes any `--assets` files and folders you passed (never anything already
+> inside the library). To keep the original, pass `--no-remove-source`, or set
 > `remove-source = false` in the [config file](#configuration). The shelf skill
 > always asks you which you want.
 
@@ -313,8 +314,10 @@ exclusive lock, `.shelf.lock`, so two commands never interleave.
 | **Tags** | Free-form, any number | No list and no confirmation. Tags carry fine-grained classification and feed search. |
 
 For repo-anchored documents, `--repo-url` is inferred from the Git remote of
-the repository that contains the source file. A `subject` becomes a
-sub-heading under the repo's group in the UI.
+the repository that contains the source file. When it cannot be inferred (the
+anchor is a product that spans several repos, or there is no local checkout),
+the document is filed without a URL. A `subject` becomes a sub-heading under
+the repo's group in the UI.
 
 A repo name has at most one `/`. `--repo obra/superpowers` files the document
 under `docs/repos/obra/superpowers/`, and the UI shows the group as
@@ -545,7 +548,7 @@ shelf doc add FILE… (--repo NAME | --topic NAME) --kind KIND \
 
 | Group | Options |
 |---|---|
-| Anchor (exactly one) | `--repo NAME` (`<repo>` or `<owner>/<repo>`), with `--repo-url URL` (inferred from the source file's Git remote when possible, and required when it cannot be inferred) and `--subject LABEL`; **or** `--topic NAME`, with `--create-topic` to allow a new topic |
+| Anchor (exactly one) | `--repo NAME` (`<repo>` or `<owner>/<repo>`), with `--repo-url URL` (inferred from the source file's Git remote when possible, and left empty when it cannot be inferred) and `--subject LABEL`; **or** `--topic NAME`, with `--create-topic` to allow a new topic |
 | Classification | `--kind KIND` (must already exist); `--tag TAG` (repeatable) |
 | Identity | `--title`, `--description`, `--slug` (override the derived slug; the added date is prefixed when it has none), `--primary FMT`, `--doc-date YYYY-MM-DD`, `--source TEXT` (provenance; the default is the first input file's absolute path) |
 | Input | `--assets PATH` (repeatable; files or folders copied into the document folder so relative links in HTML work); `--format EXT` (override the format inferred from the extension) |
