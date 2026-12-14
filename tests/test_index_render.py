@@ -175,6 +175,24 @@ def test_bulk_document_body_is_not_embedded_in_index_html(isolated_env, tmp_path
     assert sentinel not in html_text  # the sentinel itself never reaches the page at all
 
 
+def test_full_text_goes_to_search_json_and_page_carries_updated(isolated_env, tmp_path):
+    """Full text is searchable through search.json, never index.html; each doc has a date."""
+    root = _init()
+    sentinel = "ZZZ_FULLTEXT_SENTINEL"
+    filler = "Padding text that pushes the sentinel past the snippet cap. " * 20
+    body = f"# Deep Doc\n\n{filler}\n\n{sentinel} lives deep in the body.\n"
+    _add_doc(tmp_path, title="Deep Doc", kind="reference", body=body, name="deep.md")
+    assert run(["regen"]).exit_code == 0
+
+    page = _extract_page((root / "index.html").read_text())
+    doc = next(d for d in page["docs"] if d["title"] == "Deep Doc")
+    assert sentinel not in (root / "index.html").read_text()
+    assert doc["updated"] and len(doc["updated"]) == 10  # YYYY-MM-DD
+
+    search = json.loads((root / "search.json").read_text())
+    assert sentinel in search["docs"][doc["id"]]
+
+
 def test_script_safety_escapes_close_script_tag_and_line_separator(isolated_env, tmp_path):
     root = _init()
     title = "Weird </script> Title \u2028-line-separator With A Line Separator"

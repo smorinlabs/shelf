@@ -26,6 +26,15 @@ def parse_fingerprint(html: str) -> tuple[str, str] | None:
     return (match.group(1), match.group(2)) if match else None
 
 
+SEARCH_FILENAME = "search.json"
+
+
+def render_search(texts: dict[str, str]) -> str:
+    """search.json: full text per document, kept out of index.html so the page stays small.
+    The viewer fetches it on first search when served; from file:// it searches metadata only."""
+    return json.dumps({"docs": texts}, ensure_ascii=False)
+
+
 def render_index(
     catalog_text: str,
     snippets: dict[str, str] | None = None,

@@ -223,6 +223,45 @@ def build_snippets(root: Path, docs: list[dict]) -> dict[str, str]:
     return snippets
 
 
+SEARCH_TEXT_MAX = 30_000
+
+
+def search_text(text: str, fmt: str, *, max_chars: int = SEARCH_TEXT_MAX) -> str:
+    """Plain, whitespace-collapsed text of a document for full-text search, bounded."""
+    if fmt == "html":
+        parser = _HTMLTextExtractor()
+        parser.feed(text)
+        parser.close()
+        plain = parser.text()
+    else:
+        plain = " ".join(text.split())
+    return plain[:max_chars]
+
+
+def _primary_variant(doc: dict) -> dict | None:
+    files = doc.get("files", [])
+    return next(
+        (entry for entry in files if entry.get("format") == doc.get("primary")),
+        files[0] if files else None,
+    )
+
+
+def build_search_texts(root: Path, docs: list[dict]) -> dict[str, str]:
+    """Per-document search text from the primary file. Only text formats are searched; a
+    missing or unreadable file contributes nothing."""
+    texts: dict[str, str] = {}
+    for doc in docs:
+        variant = _primary_variant(doc)
+        if variant is None or variant["format"] not in {"md", "html", "txt"}:
+            continue
+        try:
+            text = (root / variant["path"]).read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            continue
+        texts[doc["id"]] = search_text(text, variant["format"])
+    return texts
+
+
 def build_file_stats(root: Path, docs: list[dict]) -> dict[str, dict]:
     """Size in bytes and last-modified date (YYYY-MM-DD) of every catalogued file, by path.
     A missing file gets None for both, so the viewer can show it as unknown."""

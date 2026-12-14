@@ -15,8 +15,8 @@ import click
 
 from shelf.core.catalog import CATALOG_FILENAME, Catalog, Document, dumps_catalog
 from shelf.core.git import is_git_repo, toplevel
-from shelf.core.index import render_index
-from shelf.core.preview import build_file_stats, build_snippets
+from shelf.core.index import SEARCH_FILENAME, render_index, render_search
+from shelf.core.preview import build_file_stats, build_search_texts, build_snippets
 
 MODES = ("marked", "all")
 
@@ -127,6 +127,9 @@ def build_site(
                 stats=build_file_stats(root, raw_docs),
             ),
             encoding="utf-8",
+        )
+        (staging / SEARCH_FILENAME).write_text(
+            render_search(build_search_texts(root, raw_docs)), encoding="utf-8"
         )
         (staging / ".nojekyll").write_text("")
         _make_world_readable(staging)

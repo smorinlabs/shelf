@@ -267,6 +267,7 @@ Which agent starts is decided in this order:
 ~/.local/share/shelf/              # default location; `shelf path` prints yours
 ├── catalog.json                   # source of truth, written only by the CLI
 ├── index.html                     # generated UI, rewritten on every change
+├── search.json                    # full text for the UI's search, rewritten with index.html
 ├── README.md
 └── docs/
     ├── repos/<repo-name>/<YYYY-MM-DD-slug>/…     # repo-anchored documents
@@ -372,8 +373,9 @@ my-repo/
 ├── shelf/                     # the project library
 │   ├── catalog.json
 │   ├── index.html             # gitignored; `shelf open` and `shelf regen` rebuild it
+│   ├── search.json            # gitignored; rebuilt with index.html
 │   └── docs/topics/…
-└── .gitignore                 # init appends .shelf.lock and /shelf/index.html
+└── .gitignore                 # init appends .shelf.lock, /shelf/index.html and /shelf/search.json
 ```
 
 Shelf finds it by looking in the current directory and each parent, stopping at
@@ -528,8 +530,8 @@ shelf init --scope project [--library RELATIVE-PATH] [--force] [--yes]
 - `--scope project` sets up a library inside the Git repo you are in (see
   [User and project libraries](#user-and-project-libraries)). It writes
   `.shelf/shelf_config.toml` at the repo top, creates `shelf/` (or the relative
-  `--library`), and appends `.shelf.lock` and the library's `index.html` to
-  `.gitignore`. It runs no `git init`, makes no commit, and leaves your user
+  `--library`), and appends `.shelf.lock` and the library's `index.html` and
+  `search.json` to `.gitignore`. It runs no `git init`, makes no commit, and leaves your user
   config alone; commit the new files yourself. It then offers
   `shelf agent install --scope project` (`--yes` accepts).
 
@@ -884,6 +886,18 @@ offers:
   "uv Inline Scripts". Every word of a multi-word query must match. The best
   matches come first: title matches count double, and runs of consecutive
   characters and matches at the start of a word score higher.
+- In enhanced mode, search also covers each document's full text, read from
+  `search.json` on the first search, so `index.html` stays small. A word found
+  only in the body counts as an exact match, ranks below a title or
+  description match, and shows the passage it was found in. Enter selects the
+  document in the list and shows it, clearing any filter that hides it;
+  Shift+Enter copies its path and Option+Enter copies its source. The search
+  sheet opens out of the search bar.
+- The view, filters, selected document and tab are kept in the URL, so a
+  reload, a bookmark or a pasted link lands in the same place.
+- When served by `shelf open`, the page notices when the library changes (a
+  document added, updated or deleted by any command) and reloads itself,
+  keeping its place.
 - Grouping by subject: topical documents under their topic, repo documents
   under their repo with `subject` sub-headings. A toggle regroups by kind.
   Repo, topic, kind and tag names are shown title-cased, with common acronyms
