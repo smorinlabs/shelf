@@ -38,8 +38,15 @@ def _git(root: Path, *args: str) -> str:
 
 
 def _root() -> Path:
-    out = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
-    return Path(out.stdout.strip()) if out.returncode == 0 else Path.cwd()
+    """The nearest folder at or above the working directory that holds the master.
+    Not `git rev-parse --show-toplevel`: the project can sit in a subfolder of a larger
+    repo (a monorepo, say), and there the git top level is the parent.
+    """
+    here = Path.cwd().resolve()
+    for folder in (here, *here.parents):
+        if (folder / MASTER).is_dir():
+            return folder
+    return here
 
 
 def _tree(folder: Path) -> dict[str, bytes]:
@@ -68,12 +75,16 @@ def _export_index(root: Path, folder: str, dest: Path) -> Path:
             check=True,
             capture_output=True,
         )
-    (dest / folder).mkdir(parents=True, exist_ok=True)  # an emptied master is still a tree
-    return dest / folder
+    # checkout-index writes paths from the repo top, which is above root when nested.
+    exported = dest / _git(root, "rev-parse", "--show-prefix").strip() / folder
+    exported.mkdir(parents=True, exist_ok=True)  # an emptied master is still a tree
+    return exported
 
 
 def _staged(root: Path) -> int:
-    changed = _git(root, "diff", "--cached", "--name-only", "-z", "--", MASTER, COPY).split("\0")
+    changed = _git(
+        root, "diff", "--cached", "--name-only", "--relative", "-z", "--", MASTER, COPY
+    ).split("\0")
     master_changed = any(f.startswith(MASTER + "/") for f in changed)
     copy_changed = any(f.startswith(COPY + "/") for f in changed)
     if not (master_changed or copy_changed):
