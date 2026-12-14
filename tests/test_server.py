@@ -266,3 +266,45 @@ def test_symlink_escape_never_escapes_root(running_server, library_root, tmp_pat
     status, body = _get(f"{base_url}/{dir_rel}/inside.txt")
     assert status in (403, 404)
     assert dir_sentinel.encode() not in body
+
+
+# --- Host header: DNS-rebinding guard ------------------------------------------
+
+
+def _request_with_host(port, host, method="GET", path="/"):
+    import http.client
+
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+    try:
+        conn.putrequest(method, path, skip_host=True)
+        if host is not None:
+            conn.putheader("Host", host)
+        conn.endheaders()
+        resp = conn.getresponse()
+        return resp.status, resp.read()
+    finally:
+        conn.close()
+
+
+@pytest.mark.parametrize("method", ["GET", "HEAD"])
+@pytest.mark.parametrize("path", ["/", "/index.html", "/catalog.json"])
+def test_foreign_host_header_is_refused(running_server, method, path):
+    """A page on evil.example rebound to 127.0.0.1 must not read the library."""
+    _server, port, _base = running_server
+    status, body = _request_with_host(port, f"evil.example:{port}", method, path)
+    assert status == 403
+    assert b"shelf:fingerprint" not in body
+
+
+def test_missing_host_header_is_refused(running_server):
+    _server, port, _base = running_server
+    status, _ = _request_with_host(port, None)
+    assert status == 403
+
+
+@pytest.mark.parametrize("host", ["127.0.0.1:{port}", "localhost:{port}", "LOCALHOST:{port}"])
+def test_loopback_host_header_is_served(running_server, host):
+    _server, port, _base = running_server
+    status, body = _request_with_host(port, host.format(port=port))
+    assert status == 200
+    assert b"shelf:fingerprint" in body
