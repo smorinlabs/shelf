@@ -911,6 +911,17 @@ offers:
   document in the list and shows it, clearing any filter that hides it;
   Shift+Enter copies its path and Option+Enter copies its source. The search
   sheet opens out of the search bar.
+- An **Archived** view next to Subject and Kind. It shows only archived
+  documents, which every other view and its counts leave out, and archived
+  documents never get the Stale badge. The sidebar footer counts active and
+  archived documents.
+- **Stars.** A star button at the left of each row, in the Preview bar and next
+  to the title in Details; the S key stars or unstars the selected document.
+  Starred documents are listed in the sidebar, where a click shows one; drag
+  them into any order, or focus one and press Option+Up or Option+Down. Stars
+  and their order are saved to `catalog.json` through the local server, so
+  they work only in enhanced mode on this machine. On a `file://` page, a
+  published site or a page from an older server they show dimmed and say why.
 - The view, filters, selected document and tab are kept in the URL, so a
   reload, a bookmark or a pasted link lands in the same place.
 - When served by `shelf open`, the page notices when the library changes (a

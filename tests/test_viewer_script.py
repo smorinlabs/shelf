@@ -1,5 +1,5 @@
 """The viewer's inline script: it parses, and its pure layout helpers (pane width, rubber
-band, sizes, sorting) behave. Runs the page's own code under node."""
+band, sizes, sorting, star order) behave. Runs the page's own code under node."""
 
 import re
 import shutil
@@ -117,6 +117,17 @@ assert(ids("nonsense") === ids("created-desc"), "unknown sort falls back");
 assert(SORT_DEFAULT === "created-desc", "default is newest created");
 assert(ds[0].id === "b", "sorting never reorders the input");
 
+
+// star order
+const starred = starredDocs([
+  {id: "x", star: 3}, {id: "y", star: null}, {id: "z", star: 1}, {id: "w", star: 2},
+]);
+assert(starred.map(s => s.id).join() === "z,w,x", "starred in saved order, unstarred left out");
+assert(moveId(["a","b","c"], "a", 1).join() === "b,a,c", "move down one");
+assert(moveId(["a","b","c"], "c", 1).join() === "a,c,b", "move up one");
+assert(moveId(["a","b","c"], "a", -1).join() === "a,b,c", "up from the top stays put");
+assert(moveId(["a","b","c"], "c", 9).join() === "a,b,c", "down from the bottom stays put");
+assert(moveId(["a","b","c","d"], "d", 0).join() === "d,a,b,c", "dropped before the first");
 
 console.log("ok");
 """

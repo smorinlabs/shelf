@@ -80,6 +80,18 @@ input { font: inherit; }
 .viewseg button { flex: 1; padding: 6px 0; border-radius: 6px; font-size: 12.5px; font-weight: 500; color: var(--ox); }
 .viewseg button.on { background: var(--card); box-shadow: 0 1px 2px rgba(90,40,30,.12); }
 .tree { display: flex; flex-direction: column; gap: 1px; }
+.starred-empty { font-size: 12px; line-height: 1.45; color: var(--faint); padding: 2px 9px; }
+.starred { display: flex; flex-direction: column; gap: 1px; padding: 2px 0 12px; border-top: 1px solid var(--line2); border-bottom: 1px solid var(--line2); }
+.starred .cat { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--gold); margin: 12px 0 3px; padding: 0 9px; }
+.sitem { display: flex; align-items: center; gap: 7px; padding: 5px 9px; border-radius: 7px; font-size: 13px; cursor: pointer; }
+.sitem:hover { background: var(--paper); }
+.sitem:active { background: var(--ox-soft); }
+.sitem svg { width: 12px; height: 12px; flex: none; fill: var(--gold); }
+.sitem .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sitem.arch .t { color: var(--faint); }
+.sitem.dragging { opacity: .45; }
+.sitem.drop-before { box-shadow: inset 0 2px 0 var(--ox); }
+.sitem.drop-after { box-shadow: inset 0 -2px 0 var(--ox); }
 .tree .all { display: flex; align-items: center; justify-content: space-between; padding: 7px 9px; border-radius: 7px; font-size: 13.5px; font-weight: 500; cursor: pointer; }
 .tree .all.on { background: var(--ox-soft); color: var(--ox); }
 .tree .cat { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--gold); margin: 12px 0 3px; padding: 0 9px; }
@@ -112,7 +124,7 @@ input { font: inherit; }
 .grp .s { font-family: var(--mono); font-size: 11px; color: var(--gold); background: rgba(156,123,57,.1); padding: 1px 7px; border-radius: 5px; }
 .grp .rule { flex: 1; height: 1px; background: var(--ox-line); align-self: center; }
 
-.row { display: grid; grid-template-columns: 1fr auto; gap: 3px 14px; padding: 10px 18px; border-bottom: 1px solid var(--line2); cursor: pointer; border-left: 3px solid transparent; transition: background .12s; }
+.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 3px 12px; padding: 10px 18px 10px 9px; border-bottom: 1px solid var(--line2); cursor: pointer; border-left: 3px solid transparent; transition: background .12s; }
 .row:hover { background: var(--card2); }
 .row:active { background: var(--ox-soft); transition: none; }
 .row.sel { background: var(--card); border-left-color: var(--ox); }
@@ -133,6 +145,7 @@ input { font: inherit; }
 .fmt-txt { color: #6A6F78; }
 .fmt-pdf { color: #A8402F; }
 .fmt-other { color: #7A5A9A; }
+.archived-pill { font-size: 10.5px; font-weight: 600; letter-spacing: .02em; color: var(--dim); background: var(--card2); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; line-height: 1.6; }
 .stale { font-size: 10.5px; font-weight: 600; letter-spacing: .02em; color: #8A5A1C; background: #F6EBD5; border: 1px solid #E8D3A8; border-radius: 999px; padding: 0 7px; line-height: 1.6; }
 .kind { font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 500; white-space: nowrap; background: var(--card2); color: var(--dim); }
 .k-spec { background: #f0e0dc; color: #8a3a2e; }
@@ -146,6 +159,15 @@ input { font: inherit; }
 .k-proposal { background: #f0dfe6; color: #8a3a5e; }
 .k-review { background: #e2e4f1; color: #454d86; }
 
+/* ---------------- stars ---------------- */
+.star { width: 26px; height: 26px; flex: none; border-radius: 7px; display: grid; place-items: center; color: var(--faint); transition: color .12s, background-color .12s; }
+.star svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.star:hover { color: var(--gold); background: var(--card2); }
+.star.on { color: var(--gold); }
+.star.on svg { fill: currentColor; }
+.star.ro { opacity: .4; cursor: not-allowed; }
+.star.ro:hover { background: none; color: var(--faint); }
+.star.ro.on:hover { color: var(--gold); }
 
 /* ---------------- preview pane ---------------- */
 .prev { position: relative; background: var(--card); overflow: hidden; }
@@ -161,6 +183,8 @@ input { font: inherit; }
 .prev-full .snip { flex: 0 0 auto; }
 .prev-bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .prev-bar .pt { flex: 1; min-width: 0; font-family: var(--serif); font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prev-titlerow { display: flex; align-items: flex-start; gap: 8px; }
+.prev-titlerow .prev-title { flex: 1; min-width: 0; }
 .meta-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; font-size: 12.5px; line-height: 1.45; }
 .meta-list dt { color: var(--faint); }
 .meta-list dd { color: var(--ink); overflow-wrap: anywhere; }
@@ -299,7 +323,9 @@ button:active:not([disabled]), a.pa-btn:active, .kbar:active { transform: scale(
         <div class="viewseg" id="viewseg">
           <button class="on" data-v="subject">Subject</button>
           <button data-v="kind">Kind</button>
+          <button data-v="archived">Archived</button>
         </div>
+        <div class="starred" id="starred" aria-label="Starred documents"></div>
         <div class="tree" id="tree"></div>
         <div class="side-foot" id="sidefoot"></div>
       </div>
@@ -409,14 +435,18 @@ const SORTS = {
 };
 const SORT_DEFAULT = "created-desc";
 function sortDocs(ds, key){ const by = (SORTS[key] || SORTS[SORT_DEFAULT])[1]; return ds.slice().sort((a,b)=> by(a,b) || a.id.localeCompare(b.id)); }
+// Starred documents in their saved order.
+function starredDocs(ds){ return ds.filter(d=> d.star != null).sort((a,b)=> a.star - b.star || a.id.localeCompare(b.id)); }
+// `id` moved to position `to` of the list without it (clamped to the ends).
+function moveId(ids, id, to){ const out = ids.filter(x=> x !== id); out.splice(Math.max(0, Math.min(out.length, to)), 0, id); return out; }
 /* layout:end */
 
 /* ---------------- state ---------------- */
-let view = "subject";       // subject | kind
+let view = "subject";       // subject | kind | archived
 let filter = null;          // null | {group} | {kind}  (sidebar)
 let typeFilter = "";        // "" = all kinds, else a kind (list-head dropdown)
 let fmtFilter = "";         // "" = all formats, else a format (list-head dropdown)
-const VIEW_LABEL = {subject:"Grouped by subject", kind:"Grouped by kind"};
+const VIEW_LABEL = {subject:"Grouped by subject", kind:"Grouped by kind", archived:"Archived, grouped by subject"};
 let sortKey = (()=>{ try { const k = localStorage.getItem("shelf.sort"); return SORTS[k] ? k : SORT_DEFAULT; } catch(e){ return SORT_DEFAULT; } })();
 let sel = 0;                // index into visible rows
 let visRows = [];           // [{doc, el}]
@@ -451,8 +481,12 @@ function pretty(s){ return String(s==null?"":s).split(/[-_\s]+/).filter(Boolean)
 function fmtClass(f){ return ["html","md","txt","pdf"].includes(f) ? `fmt-${f}` : "fmt-other"; }
 function fmtBadge(x){ return `<span class="fmt ${fmtClass(x.f)} ${x.primary?'primary':''}" title="${x.primary?'Primary format':'Also available'}">${esc(String(x.f).toUpperCase())}</span>`; }
 // The list-head dropdowns narrow every view; the sidebar picks one group within them.
+// Archiving is a field: `shelf doc update <id> --archive` (and --unarchive to restore).
+function isArchived(d){ return d.archived === true; }
 function shownTags(d){ return d.tags; }
-function passesListFilters(d){ return (!typeFilter || d.kind===typeFilter) && (!fmtFilter || d.formats.some(x=>x.f===fmtFilter)); }
+function archivedBadge(d){ return isArchived(d) ? `<span class="archived-pill">Archived</span>` : ""; }
+// The Archived view shows only archived documents; every other view hides them.
+function passesListFilters(d){ return (view==="archived") === isArchived(d) && (!typeFilter || d.kind===typeFilter) && (!fmtFilter || d.formats.some(x=>x.f===fmtFilter)); }
 function renderSidebar(){
   const tree = document.getElementById("tree");
   const base = DOCS.filter(passesListFilters);
@@ -478,7 +512,8 @@ function renderSidebar(){
       sel=0; renderSidebar(); renderList();
     });
   });
-  document.getElementById("sidefoot").innerHTML = `__SHELF_DOC_COUNT__ docs<br><b>${ENHANCED ? "enhanced" : "core"}</b> · ${ENHANCED ? location.host : "file"}<br>${ENHANCED ? ROOT : FILE_ROOT}`;
+  const archived = DOCS.filter(isArchived).length;
+  document.getElementById("sidefoot").innerHTML = `${DOCS.length - archived} active · ${archived} archived<br><b>${ENHANCED ? "enhanced" : "core"}</b> · ${ENHANCED ? location.host : "file"}<br>${ENHANCED ? ROOT : FILE_ROOT}`;
 }
 
 /* ---------------- list ---------------- */
@@ -497,7 +532,7 @@ function visibleDocs(){
 function groupsFor(ds){
   const groups = [];
   ds = sortDocs(ds, sortKey);  // every group keeps the chosen order
-  if(view==="subject"){
+  if(view==="subject" || view==="archived"){
     REPO_ORDER.forEach(g=>{ const items=ds.filter(d=>d.anchor.type==="repo"&&d.anchor.group===g); if(items.length){ const subj=items[0].anchor.subject; groups.push({label:pretty(g), sub:pretty(subj), items}); }});
     TOPIC_ORDER.forEach(g=>{ const items=ds.filter(d=>d.anchor.type==="topic"&&d.anchor.group===g); if(items.length) groups.push({label:pretty(g), items}); });
   } else {
@@ -506,12 +541,13 @@ function groupsFor(ds){
   return groups;
 }
 function staleBadge(d){
+  if(isArchived(d)) return "";
   const age = ageDays(lastTouched(d));
   return age!==null && age>=STALE_DAYS ? `<span class="stale" title="Last updated ${age} days ago.">Stale</span>` : "";
 }
 function rowHTML(d){
   const fmts = d.formats.map(fmtBadge).join("");
-  return `<div class="l">
+  return `${starButton(d)}<div class="l">
       <div class="tl"><span class="title">${esc(d.title)}</span><span class="kind k-${esc(d.kind)}">${esc(pretty(d.kind))}</span></div>
       <div class="meta"><span class="id">${esc(d.id)}</span><span class="tags">${shownTags(d).map(t=>esc(pretty(t))).join(" · ")}</span></div>
     </div>
@@ -526,7 +562,9 @@ function renderList(){
   body.innerHTML = "";
   visRows = [];
   if(!groups.length){
-    body.innerHTML = `<div class="list-empty"><div class="big">No documents match</div><div>Try another kind, format or group.</div><button class="pa-btn" id="clearfilters">Clear filters</button></div>`;
+    body.innerHTML = view==="archived" && !typeFilter && !fmtFilter && !filter
+      ? `<div class="list-empty"><div class="big">Nothing archived</div><div>Archived reports show up here and stay out of the other views.</div></div>`
+      : `<div class="list-empty"><div class="big">No documents match</div><div>Try another kind, format or group.</div><button class="pa-btn" id="clearfilters">Clear filters</button></div>`;
     const cf = document.getElementById("clearfilters"); if(cf) cf.addEventListener("click", ()=>{ filter=null; typeFilter=""; fmtFilter=""; sel=0; syncControls(); renderSidebar(); renderList(); });
   }
   groups.forEach(g=>{
@@ -559,7 +597,7 @@ function paint(){
 let pendingDoc = null;
 function applyHash(){
   const p = new URLSearchParams(location.hash.slice(1));
-  view = ["subject","kind"].includes(p.get("view")) ? p.get("view") : "subject";
+  view = ["subject","kind","archived"].includes(p.get("view")) ? p.get("view") : "subject";
   filter = p.get("group") ? {group:p.get("group")} : p.get("kind") ? {kind:p.get("kind")} : null;
   typeFilter = p.get("type") || "";
   fmtFilter = p.get("format") || "";
@@ -653,7 +691,7 @@ function renderPreview(d){
       ? frameHTML(d, main, how)
       : `<div class="snip">${d.snippet}</div>
     <div class="snip-hint">${main.f==="md" ? "Markdown renders only when the library is served by <b>shelf open</b>." : `${esc(main.f.toUpperCase())} files have no rendered view.`} Open it from <b>Details</b>.</div>`;
-    const bar = `<div class="prev-bar"><span class="kind k-${esc(d.kind)}">${esc(pretty(d.kind))}</span><span class="pt" title="${esc(d.title)}">${esc(d.title)}</span><a class="pa-btn" href="${esc(docURL(main.path))}" target="_blank" rel="noopener">Open</a></div>`;
+    const bar = `<div class="prev-bar"><span class="kind k-${esc(d.kind)}">${esc(pretty(d.kind))}</span><span class="pt" title="${esc(d.title)}">${esc(d.title)}</span>${starButton(d)}<a class="pa-btn" href="${esc(docURL(main.path))}" target="_blank" rel="noopener">Open</a></div>`;
     prev.innerHTML = `${tabs}<div class="prev-body"><div class="prev-full">${bar}${body}</div></div>`;
     wire();
     if(how==="markdown") renderMarkdownInto(document.getElementById("mdframe"), main.path, seq);
@@ -670,6 +708,7 @@ function renderPreview(d){
     row("Description", esc(d.description)),
     row(a.type==="repo" ? "Repo" : "Topic", esc(anchorLabel)),
     row("Kind", esc(pretty(d.kind))),
+    row("Status", isArchived(d) ? "Archived" : "Active"),
     row("Created", esc(formatAdded(d.added))),
     row("Written", esc(formatAdded(d.doc_date))),
     row("Last modified", d.updated ? esc(formatAdded(d.updated)) + ago : ""),
@@ -690,8 +729,8 @@ function renderPreview(d){
   }).join("");
   prev.innerHTML = `${tabs}<div class="prev-body"><div class="prev-inner">
     <div class="prev-top">
-      <div class="prev-krow"><span class="kind k-${esc(d.kind)}">${esc(pretty(d.kind))}</span><span class="prev-anchor">${esc(anchorLabel)}</span>${staleBadge(d)}</div>
-      <div class="prev-title">${esc(d.title)}</div>
+      <div class="prev-krow"><span class="kind k-${esc(d.kind)}">${esc(pretty(d.kind))}</span><span class="prev-anchor">${esc(anchorLabel)}</span>${archivedBadge(d)}${staleBadge(d)}</div>
+      <div class="prev-titlerow"><div class="prev-title">${esc(d.title)}</div>${starButton(d)}</div>
     </div>
     <dl class="meta-list">${meta}</dl>
     <div class="prev-actions">${acts}</div>
@@ -764,7 +803,7 @@ function renderPalette(q){
     g.items.forEach(d=>{
       const i = palRows.length; palRows.push(d);
       html += `<div class="pal-item" data-i="${i}">
-        <div class="pl"><div class="ptl"><span class="ptt">${esc(d.title)}</span><span class="kind k-${esc(d.kind)}">${esc(pretty(d.kind))}</span></div>
+        <div class="pl"><div class="ptl"><span class="ptt">${esc(d.title)}</span><span class="kind k-${esc(d.kind)}">${esc(pretty(d.kind))}</span>${archivedBadge(d)}</div>
           <div class="pd">${(q && !metaHasWords(d, q) && bodyExcerpt(d, q)) || d.snippet.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().slice(0,64)+"…"}</div></div>
         <div class="pr2"><span class="added">${esc(formatAdded(d.added))}</span><span>${d.formats.map(x=>esc(x.f.toUpperCase())).join(" · ")}</span><span class="ent">⏎</span></div></div>`;
     });
@@ -801,6 +840,7 @@ function copySourceOf(p){
 // Select a document in the list and show it, switching tabs or clearing filters that hide it.
 function revealDoc(id){
   const d = DOCS.find(x=> x.id===id); if(!d) return;
+  if(isArchived(d) !== (view==="archived")){ view = isArchived(d) ? "archived" : "subject"; filter = null; }
   if(typeFilter && d.kind!==typeFilter) typeFilter = "";
   if(fmtFilter && !d.formats.some(x=> x.f===fmtFilter)) fmtFilter = "";
   if(filter && ((filter.group && d.anchor.group!==filter.group) || (filter.kind && d.kind!==filter.kind))) filter = null;
@@ -808,13 +848,100 @@ function revealDoc(id){
   syncControls(); renderSidebar(); renderList();
 }
 
+/* ---------------- stars ---------------- */
+const STAR_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>`;
+// Saving stars needs the token the local server puts in the page; without one, say why.
+function starLock(){
+  if(PAGE.token) return "";
+  if(!ENHANCED) return "Stars can't be changed in an offline file. Open the library with shelf open.";
+  if(!LIVE) return "Stars can't be changed on a published copy of the library.";
+  return "Stars can't be changed until the viewer restarts: the running server is older than this page.";
+}
+function starTitle(d){ return starLock() || (d.star!=null ? "Unstar (S)" : "Star (S)"); }
+function starButton(d){
+  const on = d.star!=null, lock = starLock();
+  return `<button class="star ${on?'on':''} ${lock?'ro':''}" data-star="${esc(d.id)}" aria-pressed="${on}" ${lock?'aria-disabled="true"':''} aria-label="${on?'Unstar':'Star'} ${esc(d.title)}" title="${esc(starTitle(d))}">${STAR_SVG}</button>`;
+}
+// Restyle every star on screen in place, so starring never reloads the preview.
+function paintStars(){
+  document.querySelectorAll("[data-star]").forEach(b=>{
+    const d = DOCS.find(x=> x.id===b.dataset.star); if(!d) return;
+    const on = d.star!=null;
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+    b.setAttribute("aria-label", `${on?'Unstar':'Star'} ${d.title}`); b.title = starTitle(d);
+  });
+}
+function renderStarred(){
+  const list = starredDocs(DOCS);
+  let h = `<div class="cat">Starred</div>`;
+  if(!list.length) h += `<div class="starred-empty">${starLock() ? "No starred documents." : "Press S or click a star to keep a document here."}</div>`;
+  list.forEach(d=>{ h += `<div class="sitem ${isArchived(d)?'arch':''}" data-sid="${esc(d.id)}" tabindex="0" draggable="${starLock()?'false':'true'}" title="${esc(d.title)}${starLock()?'':' · drag or ⌥↑↓ to reorder'}">${STAR_SVG}<span class="t">${esc(d.title)}</span></div>`; });
+  starredBox.innerHTML = h;
+}
+let saving = 0;
+function saveStars(path, body, done){
+  saving++;
+  return fetch(path, {method:"POST", headers:{"Content-Type":"application/json", "X-Shelf-Token":PAGE.token}, body:JSON.stringify(body)})
+    .then(r=> r.json().catch(()=>({})).then(j=>{ if(!r.ok) throw new Error(j.error || `HTTP ${r.status}`); return j; }))
+    .then(j=>{
+      DOCS.forEach(d=>{ d.star = j.stars && j.stars[d.id]!=null ? j.stars[d.id] : null; });
+      renderStarred(); paintStars();
+      if(done) notify(done);
+      return rebaseline();  // this save rewrote index.html; it is not an outside change
+    })
+    .catch(err=> notify("Couldn't save stars", err.message, true))
+    .finally(()=>{ saving--; });
+}
+function toggleStar(id){
+  const lock = starLock(); if(lock){ notify(lock, "", true); return; }
+  const d = DOCS.find(x=> x.id===id); if(!d) return;
+  saveStars("/api/star", {id, starred: d.star==null}, d.star==null ? "Starred" : "Unstarred");
+}
+function reorderStar(id, to){
+  const lock = starLock(); if(lock){ notify(lock, "", true); return; }
+  const ids = starredDocs(DOCS).map(d=> d.id);
+  const next = moveId(ids, id, to);
+  if(next.join("\n")===ids.join("\n")) return;
+  saveStars("/api/star-order", {ids: next}).then(()=>{ const el = starredBox.querySelector(`[data-sid="${CSS.escape(id)}"]`); if(el) el.focus(); });
+}
+
 /* ---------------- events ---------------- */
 const app = document.getElementById("app");
+const starredBox = document.getElementById("starred");
 document.getElementById("collapse").addEventListener("click", ()=>{ app.dataset.side="closed"; fitPrev(); });
 document.getElementById("reopen").addEventListener("click", ()=>{ app.dataset.side="open"; fitPrev(); });
 document.getElementById("prevopen").addEventListener("click", ()=>{ app.dataset.prev="open"; fitPrev(); });
+document.addEventListener("click", e=>{ const b = e.target.closest("[data-star]"); if(!b) return; e.stopPropagation(); toggleStar(b.dataset.star); });
 const listEl = document.querySelector(".list");
 listEl.addEventListener("scroll", ()=> listEl.classList.toggle("scrolled", listEl.scrollTop > 0), {passive:true});
+starredBox.addEventListener("click", e=>{ const it = e.target.closest("[data-sid]"); if(it) revealDoc(it.dataset.sid); });
+starredBox.addEventListener("keydown", e=>{
+  const it = e.target.closest("[data-sid]"); if(!it) return;
+  const items = [...starredBox.querySelectorAll("[data-sid]")], i = items.indexOf(it);
+  if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); revealDoc(it.dataset.sid); }
+  else if(e.key==="ArrowUp" || e.key==="ArrowDown"){
+    e.preventDefault(); e.stopPropagation();
+    const step = e.key==="ArrowUp" ? -1 : 1;
+    if(e.altKey) reorderStar(it.dataset.sid, i + step);
+    else if(items[i+step]) items[i+step].focus();
+  }
+});
+let dragSid = null;
+starredBox.addEventListener("dragstart", e=>{ const it = e.target.closest("[data-sid]"); if(!it) return; dragSid = it.dataset.sid; it.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", it.dataset.sid); });
+function dropSide(it, e){ const r = it.getBoundingClientRect(); return e.clientY > r.top + r.height/2 ? "after" : "before"; }
+function clearDrop(){ starredBox.querySelectorAll(".drop-before,.drop-after").forEach(x=> x.classList.remove("drop-before","drop-after")); }
+starredBox.addEventListener("dragover", e=>{
+  const it = e.target.closest("[data-sid]"); if(!dragSid || !it) return;
+  e.preventDefault(); clearDrop(); if(it.dataset.sid!==dragSid) it.classList.add("drop-" + dropSide(it, e));
+});
+starredBox.addEventListener("drop", e=>{
+  const it = e.target.closest("[data-sid]"); const id = dragSid; if(!id || !it) return;
+  e.preventDefault(); clearDrop();
+  if(it.dataset.sid===id) return;
+  const rest = starredDocs(DOCS).map(d=> d.id).filter(x=> x!==id);
+  reorderStar(id, rest.indexOf(it.dataset.sid) + (dropSide(it, e)==="after" ? 1 : 0));
+});
+starredBox.addEventListener("dragend", ()=>{ dragSid = null; clearDrop(); starredBox.querySelectorAll(".dragging").forEach(x=> x.classList.remove("dragging")); });
 document.getElementById("kopen").addEventListener("click", openPalette);
 document.getElementById("viewseg").addEventListener("click", e=>{
   const b=e.target.closest("button[data-v]"); if(!b) return;
@@ -884,6 +1011,7 @@ document.addEventListener("keydown", e=>{
   if(k==="ArrowDown"){ e.preventDefault(); sel=Math.min(visRows.length-1,sel+1); paint(); }
   else if(k==="ArrowUp"){ e.preventDefault(); sel=Math.max(0,sel-1); paint(); }
   else if(k==="Enter" && visRows[sel] && !(document.activeElement && document.activeElement.closest("a,button"))){ e.preventDefault(); const d=visRows[sel].doc; const p=primary(d); if(e.altKey) copySourceOf(p); else copy(absPath(d,p.f),"Copied path"); }
+  else if((k==="s"||k==="S") && !e.metaKey && !e.ctrlKey && !e.altKey && visRows[sel]){ e.preventDefault(); toggleStar(visRows[sel].doc.id); }
   else if(k==="["){ app.dataset.side = app.dataset.side==="closed"?"open":"closed"; }
   else if(k==="]"){ app.dataset.prev = app.dataset.prev==="closed"?"open":"closed"; fitPrev(); }
 });
@@ -893,17 +1021,18 @@ document.querySelector(".mode").innerHTML = ENHANCED ? `<span class="dot"></span
 if(ENHANCED) document.getElementById("kbartxt").textContent = "Search titles, descriptions, tags and full text…";
 setPrevWidth(savedPrev, false);
 applyHash(); syncControls();
-renderSidebar(); renderList();
+renderStarred(); renderSidebar(); renderList();
 
 /* ---------------- live reload ---------------- */
 // Served locally, the page watches index.html and reloads when the library changes (a
 // report added, updated or deleted). The hash keeps the view, filters and selection.
 let lastStamp = null;
 function stampOf(r){ return (r.headers.get("Last-Modified")||"") + "|" + (r.headers.get("Content-Length")||""); }
+function rebaseline(){ return fetch("index.html", {method:"HEAD", cache:"no-store"}).then(r=>{ if(r.ok) lastStamp = stampOf(r); }).catch(()=>{}); }
 function checkForUpdates(){
-  if(document.visibilityState!=="visible") return;
+  if(document.visibilityState!=="visible" || saving) return;
   fetch("index.html", {method:"HEAD", cache:"no-store"}).then(r=>{
-    if(!r.ok) return;
+    if(!r.ok || saving) return;
     const stamp = stampOf(r);
     if(lastStamp===null){ lastStamp = stamp; return; }
     if(stamp===lastStamp) return;

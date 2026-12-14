@@ -414,7 +414,8 @@ def test_sidebar_footer_shows_real_values(seeded_index):
     assert "location.host" in footer
     assert "localhost:8765" not in footer
     assert "13 files" not in footer
-    assert "3 docs" in footer
+    # Counts come from the page's own documents: active and archived.
+    assert "${DOCS.length - archived} active · ${archived} archived" in footer
 
 
 def test_page_docs_carry_the_added_date():
