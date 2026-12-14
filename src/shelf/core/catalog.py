@@ -13,11 +13,22 @@ import click
 from shelf.core.atomic import atomic_write_text
 from shelf.core.errors import SchemaTooOldError
 from shelf.core.index import render_index
-from shelf.core.preview import build_snippets
+from shelf.core.preview import build_file_stats, build_snippets
 
 CURRENT_SCHEMA_VERSION = 2
 CATALOG_FILENAME = "catalog.json"
-SEED_KINDS = ["reference", "explainer", "tutorial", "playbook", "spec", "cheatsheet"]
+SEED_KINDS = [
+    "reference",
+    "explainer",
+    "tutorial",
+    "playbook",
+    "spec",
+    "cheatsheet",
+    "proposal",
+    "report",
+    "plan",
+    "review",
+]
 
 
 @dataclass

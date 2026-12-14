@@ -310,7 +310,7 @@ exclusive lock, `.shelf.lock`, so two commands never interleave.
 |---|---|---|
 | **Anchor** | *Repo-anchored*: `--repo <name>` or `--repo <owner>/<repo>`, plus `--repo-url` and an optional `--subject` label. *Topical*: `--topic <name>`. Exactly one per document. | The anchor decides the folder: `docs/repos/` or `docs/topics/`. |
 | **Topic** | A coarse bucket, such as `dev-tooling` | **Governed growth.** A new library has zero topics. A topic is created only by `shelf topic add` or `--create-topic`, never silently. |
-| **Kind** | What the document *is*. Seeded with `reference`, `explainer`, `tutorial`, `playbook`, `spec`, `cheatsheet`. | **Effectively closed.** `doc add` never creates kinds; `shelf kind add` does. |
+| **Kind** | What the document *is*. Seeded with `reference`, `explainer`, `tutorial`, `playbook`, `spec`, `cheatsheet`, `proposal`, `report`, `plan`, `review`. | **Effectively closed.** `doc add` never creates kinds; `shelf kind add` does. |
 | **Tags** | Free-form, any number | No list and no confirmation. Tags carry fine-grained classification and feed search. |
 
 For repo-anchored documents, `--repo-url` is inferred from the Git remote of
