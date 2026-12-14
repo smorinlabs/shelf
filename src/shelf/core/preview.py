@@ -221,3 +221,21 @@ def build_snippets(root: Path, docs: list[dict]) -> dict[str, str]:
         snippets[doc_id] = extract_snippet(text, variant["format"])
 
     return snippets
+
+
+def build_file_stats(root: Path, docs: list[dict]) -> dict[str, dict]:
+    """Size in bytes and last-modified date (YYYY-MM-DD) of every catalogued file, by path.
+    A missing file gets None for both, so the viewer can show it as unknown."""
+    import datetime
+
+    stats: dict[str, dict] = {}
+    for doc in docs:
+        for variant in doc.get("files", []):
+            try:
+                st = (root / variant["path"]).stat()
+            except OSError:
+                stats[variant["path"]] = {"size": None, "modified": None}
+                continue
+            modified = datetime.date.fromtimestamp(st.st_mtime).isoformat()
+            stats[variant["path"]] = {"size": st.st_size, "modified": modified}
+    return stats

@@ -40,7 +40,7 @@ from shelf.core.git import git_commit_all
 from shelf.core.index import render_index
 from shelf.core.migrations import MIGRATIONS
 from shelf.core.paths import DEFAULT_PROJECT_LIBRARY, default_library_path
-from shelf.core.preview import build_snippets
+from shelf.core.preview import build_file_stats, build_snippets
 
 README_TEXT = "# shelf library\n\nManaged by the `shelf` CLI — do not edit catalog.json by hand.\n"
 
@@ -301,8 +301,10 @@ def regen_cmd(
         if dry_run:
             click.echo(json.dumps(report) if json_ else "would regenerate index.html")
             return
-        snips = build_snippets(root, raw.get("documents", []))
-        atomic_write_text(root / "index.html", render_index(catalog_text, snips))
+        docs = raw.get("documents", [])
+        snips = build_snippets(root, docs)
+        index_text = render_index(catalog_text, snips, stats=build_file_stats(root, docs))
+        atomic_write_text(root / "index.html", index_text)
     if commit:
         git_commit_all(root, commit_message or auto_message("regen"), ["index.html"])
     click.echo(json.dumps(report) if json_ else "regenerated index.html")

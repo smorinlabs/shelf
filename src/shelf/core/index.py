@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import posixpath
 import re
 from importlib.metadata import version
 from importlib.resources import files
@@ -31,9 +32,13 @@ def render_index(
     *,
     root: str = "",
     source: str = "",
+    stats: dict[str, dict] | None = None,
 ) -> str:
     """`root` is the published base URL and `source` the GitHub blob base (P21); both stay
-    empty for the library's own index."""
+    empty for the library's own index. `stats` maps a file path to its size and modified date.
+
+    `imported_from` is the local path a document was added from. It comes only from the
+    catalog text, and a published site's catalog has it stripped (publish.site_catalog)."""
     raw = json.loads(catalog_text)
     page_docs = []
     for doc in raw.get("documents", []):
@@ -54,14 +59,21 @@ def render_index(
         formats = []
         for variant in doc.get("files", []):
             fmt = variant["format"]
+            stat = (stats or {}).get(variant["path"], {})
             formats.append(
                 {
                     "f": fmt,
                     "primary": fmt == doc.get("primary"),
                     "text": fmt in {"md", "html"},
                     "path": variant["path"],
+                    "size": stat.get("size"),
+                    "modified": stat.get("modified"),
                 }
             )
+        paths = [v["path"] for v in doc.get("files", []) if v["format"] == doc.get("primary")]
+        paths = paths or [v["path"] for v in doc.get("files", [])]
+        # "updated" is the primary file's last-modified date; the catalog only records `added`.
+        updated = (stats or {}).get(paths[0], {}).get("modified") if paths else None
 
         page_docs.append(
             {
@@ -75,6 +87,11 @@ def render_index(
                 "primary": doc.get("primary"),
                 "added": doc.get("added"),
                 "snippet": (snippets or {}).get(doc["id"], ""),
+                "updated": updated,
+                "doc_date": doc.get("doc_date"),
+                "publish": doc.get("publish") is True,
+                "imported_from": doc.get("source"),
+                "folder": posixpath.dirname(paths[0]) if paths else None,
             }
         )
 

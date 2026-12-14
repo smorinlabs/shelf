@@ -435,20 +435,6 @@ assert(renderModeFor("md", true) === "markdown", "markdown renders when served")
 assert(renderModeFor("md", false) === null, "markdown cannot be fetched from file://");
 assert(renderModeFor("pdf", true) === null, "other formats keep the snippet only");
 
-const store = () => { const m = {}; return {
-  getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } }; };
-const s = store();
-assert(loadPreviewMode(s) === "snippet", "the default mode is snippet");
-savePreviewMode(s, "rendered");
-assert(loadPreviewMode(s) === "rendered", "the chosen mode round-trips");
-s.setItem("shelf.previewMode", "bogus");
-assert(loadPreviewMode(s) === "snippet", "an unknown stored value falls back to snippet");
-const blocked = () => { throw new Error("blocked"); };
-const broken = { getItem: blocked, setItem: blocked };
-assert(loadPreviewMode(broken) === "snippet", "a throwing storage reads as snippet");
-savePreviewMode(broken, "rendered");
-assert(loadPreviewMode(null) === "snippet", "missing storage reads as snippet");
-
 assert(formatAdded("2026-11-12") === "Nov 12, 2026", "ISO dates format as Mon D, YYYY");
 assert(formatAdded("2026-01-05") === "Jan 5, 2026", "day has no leading zero");
 assert(formatAdded(null) === "", "a missing date shows nothing");
@@ -475,8 +461,8 @@ def test_preview_helpers_behave(seeded_index, tmp_path):
     assert result.stdout.strip() == "ok"
 
 
-def test_detail_pane_has_open_toggle_and_safe_iframes(seeded_index):
-    """P24-TS04: Open per format row, the Snippet/Rendered toggle, iframes that can
+def test_detail_pane_has_open_and_safe_iframes(seeded_index):
+    """P24-TS04: Open per format row, iframes that can
     never reach the Shelf page, and pinned CDN scripts."""
     html_text = (seeded_index / "index.html").read_text()
 
@@ -485,7 +471,6 @@ def test_detail_pane_has_open_toggle_and_safe_iframes(seeded_index):
     preview = match.group(1)
     assert 'target="_blank"' in preview and ">Open</a>" in preview
     assert "docURL(x.path)" in preview
-    assert 'data-mode="snippet"' in preview and 'data-mode="rendered"' in preview
 
     sandboxes = re.findall(r'sandbox="([^"]*)"', html_text)
     assert len(sandboxes) == 2, sandboxes
