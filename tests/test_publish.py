@@ -117,6 +117,10 @@ def test_marked_mode_publishes_only_marked_documents_and_leaks_nothing(lib, tmp_
     assert str(tmp_path) not in (site / "catalog.json").read_text()
     assert catalog["documents"][0]["source"] is None
     assert json.loads((lib / "catalog.json").read_text())["documents"][0]["source"]
+    # Nor does it reach the page data, though the library's own index shows it in Details.
+    assert str(tmp_path) not in (site / "index.html").read_text()
+    assert _page(site)["docs"][0]["imported_from"] is None
+    assert _page(lib)["docs"][0]["imported_from"] == str(tmp_path / "pub.md")
 
 
 def test_all_mode_publishes_every_document_and_variant(lib, tmp_path):

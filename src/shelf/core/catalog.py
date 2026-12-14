@@ -12,12 +12,23 @@ import click
 
 from shelf.core.atomic import atomic_write_text
 from shelf.core.errors import SchemaTooOldError
-from shelf.core.index import render_index
-from shelf.core.preview import build_snippets
+from shelf.core.index import SEARCH_FILENAME, render_index, render_search
+from shelf.core.preview import build_file_stats, build_search_texts, build_snippets
 
-CURRENT_SCHEMA_VERSION = 2
+CURRENT_SCHEMA_VERSION = 3
 CATALOG_FILENAME = "catalog.json"
-SEED_KINDS = ["reference", "explainer", "tutorial", "playbook", "spec", "cheatsheet"]
+SEED_KINDS = [
+    "reference",
+    "explainer",
+    "tutorial",
+    "playbook",
+    "spec",
+    "cheatsheet",
+    "proposal",
+    "report",
+    "plan",
+    "review",
+]
 
 
 @dataclass
@@ -49,6 +60,8 @@ class Document:
     doc_date: str | None = None
     source: str | None = None
     publish: bool = False
+    archived: bool = False
+    star: int | None = None  # position among starred documents; None when not starred
 
     def to_dict(self) -> dict:
         out: dict = {
@@ -69,6 +82,8 @@ class Document:
             doc_date=self.doc_date,
             source=self.source,
             publish=self.publish,
+            archived=self.archived,
+            star=self.star,
         )
         return out
 
@@ -89,7 +104,18 @@ class Document:
             doc_date=raw.get("doc_date"),
             source=raw.get("source"),
             publish=raw.get("publish", False) is True,
+            archived=raw.get("archived", False) is True,
+            star=_star(raw.get("star")),
         )
+
+
+def _star(value: object) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
+
+
+def next_star(documents: list[Document]) -> int:
+    """The position a newly starred document takes: after every existing star."""
+    return max((d.star for d in documents if d.star is not None), default=0) + 1
 
 
 @dataclass
@@ -165,7 +191,9 @@ def commit_library(root: Path, catalog: Catalog) -> None:
     catalog.schema_version = CURRENT_SCHEMA_VERSION
     catalog.shelf_version = version("shelf")
     catalog_text = dumps_catalog(catalog)
-    snips = build_snippets(root, [doc.to_dict() for doc in catalog.documents])
-    index_text = render_index(catalog_text, snips)
+    docs = [doc.to_dict() for doc in catalog.documents]
+    snips = build_snippets(root, docs)
+    index_text = render_index(catalog_text, snips, stats=build_file_stats(root, docs))
     atomic_write_text(root / CATALOG_FILENAME, catalog_text)
     atomic_write_text(root / "index.html", index_text)
+    atomic_write_text(root / SEARCH_FILENAME, render_search(build_search_texts(root, docs)))

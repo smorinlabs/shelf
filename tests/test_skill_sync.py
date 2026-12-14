@@ -157,3 +157,46 @@ def test_the_real_copy_is_in_sync_with_the_master(tmp_path):
     shutil.copytree(REPO / COPY, work / COPY)
     r = sync(work, "--check")
     assert r.returncode == 0, r.stderr
+
+
+# --- nested in a parent repo ----------------------------------------------
+
+
+@pytest.fixture
+def nested(tmp_path, monkeypatch):
+    """The project lives in a subfolder of a larger repo, such as a monorepo."""
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    outer = tmp_path / "outer"
+    root = outer / "shelf"
+    (root / MASTER / "shelf").mkdir(parents=True)
+    (root / MASTER / "shelf" / "SKILL.md").write_text("name: shelf\nv1\n")
+    git(outer, "init", "-q")
+    git(outer, "config", "user.email", "t@t")
+    git(outer, "config", "user.name", "t")
+    assert sync(root).returncode == 0
+    git(outer, "add", "-A")
+    git(outer, "commit", "-qm", "baseline")
+    return root
+
+
+def test_nested_sync_rebuilds_the_copy_inside_the_project(nested):
+    (nested / MASTER / "shelf" / "SKILL.md").write_text("name: shelf\nv2\n")
+    r = sync(nested)
+    assert r.returncode == 0, r.stderr
+    assert (nested / COPY / "shelf" / "SKILL.md").read_text() == "name: shelf\nv2\n"
+    assert sync(nested, "--check").returncode == 0
+
+
+def test_nested_staged_master_edit_is_copied_and_staged(nested):
+    (nested / MASTER / "shelf" / "SKILL.md").write_text("name: shelf\nv2\n")
+    git(nested, "add", MASTER)
+    r = sync(nested, "--staged")
+    assert r.returncode == 0, r.stderr
+    assert git(nested, "show", f":./{COPY}/shelf/SKILL.md") == "name: shelf\nv2\n"
+
+
+def test_nested_copy_only_edit_is_refused(nested):
+    (nested / COPY / "shelf" / "SKILL.md").write_text("wrong copy")
+    git(nested, "add", COPY)
+    assert sync(nested, "--staged").returncode == 1

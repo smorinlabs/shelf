@@ -29,7 +29,7 @@ def require_git_if_commit(root: Path, commit: bool) -> None:
 
 def library_paths(*extra: object) -> list[str]:
     """Paths a catalog-writing command touches: the catalog, the index, plus *extra*."""
-    return ["catalog.json", "index.html", *map(str, extra)]
+    return ["catalog.json", "index.html", "search.json", *map(str, extra)]
 
 
 def auto_message(*parts: object) -> str:

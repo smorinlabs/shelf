@@ -18,7 +18,7 @@
   --sans: "Spline Sans", system-ui, sans-serif;
   --serif: "Fraunces", Georgia, serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
-  --side: 236px; --prev: 400px;
+  --side: 236px; --prev: 1200px;
   color-scheme: light;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -58,6 +58,7 @@ input { font: inherit; }
 .kbar .kk { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); border-radius: 5px; padding: 2px 6px; background: var(--card); }
 .mode { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--dim); white-space: nowrap; }
 .mode .dot { width: 7px; height: 7px; border-radius: 50%; background: #6f9e5f; box-shadow: 0 0 0 3px rgba(111,158,95,.18); }
+.mode .dot.off { background: var(--faint); box-shadow: 0 0 0 3px rgba(164,154,134,.2); }
 
 /* ---------------- body 3-pane ---------------- */
 .body {
@@ -79,6 +80,18 @@ input { font: inherit; }
 .viewseg button { flex: 1; padding: 6px 0; border-radius: 6px; font-size: 12.5px; font-weight: 500; color: var(--ox); }
 .viewseg button.on { background: var(--card); box-shadow: 0 1px 2px rgba(90,40,30,.12); }
 .tree { display: flex; flex-direction: column; gap: 1px; }
+.starred-empty { font-size: 12px; line-height: 1.45; color: var(--faint); padding: 2px 9px; }
+.starred { display: flex; flex-direction: column; gap: 1px; padding: 2px 0 12px; border-top: 1px solid var(--line2); border-bottom: 1px solid var(--line2); }
+.starred .cat { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--gold); margin: 12px 0 3px; padding: 0 9px; }
+.sitem { display: flex; align-items: center; gap: 7px; padding: 5px 9px; border-radius: 7px; font-size: 13px; cursor: pointer; }
+.sitem:hover { background: var(--paper); }
+.sitem:active { background: var(--ox-soft); }
+.sitem svg { width: 12px; height: 12px; flex: none; fill: var(--gold); }
+.sitem .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sitem.arch .t { color: var(--faint); }
+.sitem.dragging { opacity: .45; }
+.sitem.drop-before { box-shadow: inset 0 2px 0 var(--ox); }
+.sitem.drop-after { box-shadow: inset 0 -2px 0 var(--ox); }
 .tree .all { display: flex; align-items: center; justify-content: space-between; padding: 7px 9px; border-radius: 7px; font-size: 13.5px; font-weight: 500; cursor: pointer; }
 .tree .all.on { background: var(--ox-soft); color: var(--ox); }
 .tree .cat { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--gold); margin: 12px 0 3px; padding: 0 9px; }
@@ -86,21 +99,34 @@ input { font: inherit; }
 .tree .item:hover { background: var(--paper); }
 .tree .item.on { background: var(--ox-soft); color: var(--ox); font-weight: 500; }
 .tree .item .n { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.tree .item.zero { color: var(--faint); }
+.tree .item:active, .tree .all:active { background: var(--ox-soft); }
 .side-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line2); font-family: var(--mono); font-size: 10.5px; color: var(--faint); line-height: 1.8; }
 .side-foot b { color: var(--gold); font-weight: 500; }
 
 /* ---------------- list (dense, workbench) ---------------- */
-.list { overflow: hidden auto; border-right: 1px solid var(--line); }
-.list-head { position: sticky; top: 0; z-index: 3; background: var(--paper); border-bottom: 1px solid var(--line); padding: 9px 18px; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--dim); }
-.list-head .now { font-weight: 500; color: var(--ink); }
-.list-head .ct { margin-left: auto; font-family: var(--mono); font-size: 11px; }
-.grp { position: sticky; top: 37px; z-index: 2; background: var(--paper); padding: 9px 18px 6px; display: flex; align-items: baseline; gap: 8px; }
+.list { overflow: hidden auto; border-right: 1px solid var(--line); container: list / inline-size; }
+.list-head { position: sticky; top: 0; z-index: 3; height: 46px; background: rgba(239,233,222,.82); -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%); border-bottom: 1px solid var(--line); padding: 0 18px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); white-space: nowrap; transition: box-shadow .2s; }
+.list.scrolled .list-head { box-shadow: 0 8px 16px -10px rgba(42,36,32,.28); }
+.list-head .now { font-weight: 600; color: var(--ink); margin-right: 6px; letter-spacing: .005em; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+/* narrow list: drop the count, then the label, so the header never wraps (measured widths) */
+@container list (max-width: 600px) { .list-head .ct { display: none; } }
+@container list (max-width: 540px) { .list-head .now { display: none; } }
+@container list (max-width: 460px) { .list-head { padding: 0 10px; gap: 5px; } }
+.list-head .ct { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.typesel { -webkit-appearance: none; appearance: none; font: inherit; font-size: 12px; font-weight: 500; color: var(--dim); background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 12'%3E%3Cpath d='M1.5 4.5L4 2l2.5 2.5M1.5 7.5L4 10l2.5-2.5' fill='none' stroke='%237d7462' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 8px center / 7px 11px; min-width: 0; flex: 0 1 auto; text-overflow: ellipsis; border: 1px solid var(--line); border-radius: 8px; padding: 5px 26px 5px 10px; cursor: pointer; transition: border-color .15s, background-color .15s, color .15s; }
+.typesel:hover { border-color: var(--ox-line); color: var(--ink); }
+.typesel:focus-visible { border-color: var(--ox); outline: 2px solid var(--ox-soft); outline-offset: 0; }
+.typesel.set { background-color: var(--ox-soft); border-color: var(--ox-line); color: var(--ox); }
+.grp { position: sticky; top: 46px; z-index: 2; background: rgba(239,233,222,.86); -webkit-backdrop-filter: blur(14px) saturate(180%); backdrop-filter: blur(14px) saturate(180%); padding: 10px 18px 6px; display: flex; align-items: baseline; gap: 8px; }
+.grp .gn { font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
 .grp .g { font-family: var(--serif); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; color: var(--ox); }
 .grp .s { font-family: var(--mono); font-size: 11px; color: var(--gold); background: rgba(156,123,57,.1); padding: 1px 7px; border-radius: 5px; }
 .grp .rule { flex: 1; height: 1px; background: var(--ox-line); align-self: center; }
 
-.row { display: grid; grid-template-columns: 1fr auto; gap: 3px 14px; padding: 10px 18px; border-bottom: 1px solid var(--line2); cursor: pointer; border-left: 3px solid transparent; transition: background .12s; }
+.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 3px 12px; padding: 10px 18px 10px 9px; border-bottom: 1px solid var(--line2); cursor: pointer; border-left: 3px solid transparent; transition: background .12s; }
 .row:hover { background: var(--card2); }
+.row:active { background: var(--ox-soft); transition: none; }
 .row.sel { background: var(--card); border-left-color: var(--ox); }
 .row .l { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .row .tl { display: flex; align-items: center; gap: 9px; }
@@ -110,41 +136,90 @@ input { font: inherit; }
 .row .meta .tags { white-space: nowrap; }
 .row .r { display: flex; align-items: center; gap: 9px; }
 .fmts { display: flex; gap: 4px; }
-.fmts .f { font-family: var(--mono); font-size: 10px; font-weight: 500; border: 1px solid var(--line); border-radius: 5px; padding: 2px 6px; color: var(--dim); }
-.fmts .f.primary { border-color: var(--ox); color: var(--ox); background: var(--ox-soft); }
-.kind { font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 500; white-space: nowrap; }
+/* format badges: one hue per file type; the primary format is filled, extra formats outlined */
+.fmt { font-family: var(--mono); font-size: 9.5px; font-weight: 500; letter-spacing: .05em; border: 1px solid currentColor; border-radius: 5px; padding: 1px 6px; line-height: 1.5; white-space: nowrap; }
+.fmt.primary { background: color-mix(in srgb, currentColor 13%, transparent); }
+.fmt:not(.primary) { opacity: .75; }
+.fmt-html { color: #1F6E93; }
+.fmt-md { color: #3D7A47; }
+.fmt-txt { color: #6A6F78; }
+.fmt-pdf { color: #A8402F; }
+.fmt-other { color: #7A5A9A; }
+.archived-pill { font-size: 10.5px; font-weight: 600; letter-spacing: .02em; color: var(--dim); background: var(--card2); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; line-height: 1.6; }
+.stale { font-size: 10.5px; font-weight: 600; letter-spacing: .02em; color: #8A5A1C; background: #F6EBD5; border: 1px solid #E8D3A8; border-radius: 999px; padding: 0 7px; line-height: 1.6; }
+.kind { font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 500; white-space: nowrap; background: var(--card2); color: var(--dim); }
 .k-spec { background: #f0e0dc; color: #8a3a2e; }
 .k-reference { background: #dfe6ea; color: #3d5a6c; }
 .k-explainer { background: #e2ebdd; color: #4d6b45; }
 .k-tutorial { background: #e0e9e8; color: #3f6360; }
 .k-playbook { background: #e8e1ec; color: #63496f; }
 .k-cheatsheet { background: #efe7d8; color: #7a6230; }
+.k-report { background: #eadfd6; color: #7a4f35; }
+.k-plan { background: #e7e8d6; color: #5e6330; }
+.k-proposal { background: #f0dfe6; color: #8a3a5e; }
+.k-review { background: #e2e4f1; color: #454d86; }
+
+/* ---------------- stars ---------------- */
+.star { width: 26px; height: 26px; flex: none; border-radius: 7px; display: grid; place-items: center; color: var(--faint); transition: color .12s, background-color .12s; }
+.star svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.star:hover { color: var(--gold); background: var(--card2); }
+.star.on { color: var(--gold); }
+.star.on svg { fill: currentColor; }
+.star.ro { opacity: .4; cursor: not-allowed; }
+.star.ro:hover { background: none; color: var(--faint); }
+.star.ro.on:hover { color: var(--gold); }
 
 /* ---------------- preview pane ---------------- */
-.prev { background: var(--card); overflow: hidden auto; }
-.prev-inner { width: var(--prev); padding: 22px 22px 40px; display: flex; flex-direction: column; gap: 16px; }
+.prev { position: relative; background: var(--card); overflow: hidden; }
+.prev-pane { width: var(--prev); height: 100%; display: flex; flex-direction: column; }
+.prev-tabs { display: flex; align-items: center; gap: 2px; padding: 10px 14px 0 22px; border-bottom: 1px solid var(--line); background: rgba(251,248,242,.86); -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%); }
+.prev-tabs .tab { font-size: 12.5px; font-weight: 500; color: var(--dim); padding: 7px 12px 9px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.prev-tabs .tab:hover { color: var(--ink); }
+.prev-tabs .tab.on { color: var(--ox); border-bottom-color: var(--ox); }
+.prev-tabs .prev-close { margin-bottom: 4px; }
+.prev-body { flex: 1; min-height: 0; overflow: hidden auto; }
+.prev-full { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 14px 14px 12px 22px; }
+.prev-full .render { flex: 1; height: auto; min-height: 0; }
+.prev-full .snip { flex: 0 0 auto; }
+.prev-bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.prev-bar .pt { flex: 1; min-width: 0; font-family: var(--serif); font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prev-titlerow { display: flex; align-items: flex-start; gap: 8px; }
+.prev-titlerow .prev-title { flex: 1; min-width: 0; }
+.meta-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; font-size: 12.5px; line-height: 1.45; }
+.meta-list dt { color: var(--faint); }
+.meta-list dd { color: var(--ink); overflow-wrap: anywhere; }
+.meta-list .mono { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+.meta-list .files { display: flex; flex-direction: column; gap: 5px; }
+.meta-list .files span.sz { margin-left: 8px; color: var(--dim); }
+.prev-inner { padding: 22px 22px 40px; display: flex; flex-direction: column; gap: 16px; }
+/* drag handle on the pane's left edge */
+.prev-grip { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; z-index: 5; cursor: col-resize; display: flex; align-items: center; justify-content: center; touch-action: none; }
+.prev-grip::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: transparent; transition: background .15s; }
+.prev-grip .knob { width: 10px; height: 34px; border-radius: 5px; background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; color: var(--faint); box-shadow: 0 1px 2px rgba(42,36,32,.08); transition: border-color .15s, color .15s; }
+.prev-grip .knob svg { width: 6px; height: 16px; }
+.prev-grip:hover::before, .prev-grip:focus-visible::before, .app.resizing .prev-grip::before { background: var(--ox); }
+.prev-grip:hover .knob, .prev-grip:focus-visible .knob, .app.resizing .prev-grip .knob { border-color: var(--ox); color: var(--ox); }
+.prev-grip:focus-visible { outline: none; }
+.app.resizing, .app.resizing * { cursor: col-resize !important; user-select: none; }
+.app.resizing .body { transition: none; }
+.app.resizing iframe { pointer-events: none; }
+.app[data-prev="closed"] .prev-grip { display: none; }
 .prev-top { display: flex; flex-direction: column; gap: 10px; }
 .prev-krow { display: flex; align-items: center; gap: 8px; }
 .prev-anchor { font-family: var(--mono); font-size: 11px; color: var(--gold); }
 .prev-close { margin-left: auto; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; color: var(--faint); }
 .prev-close:hover { background: var(--paper); color: var(--ink); }
 .prev-title { font-family: var(--serif); font-size: 22px; font-weight: 600; line-height: 1.18; text-wrap: balance; }
-.prev-id { font-family: var(--mono); font-size: 11px; color: var(--faint); word-break: break-all; }
-.prev-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.prev-tags span { font-size: 11.5px; background: var(--paper); border: 1px solid var(--line); padding: 2px 8px; border-radius: 999px; color: var(--dim); }
 
 .prev-actions { display: flex; flex-direction: column; gap: 6px; }
 .pa-row { display: flex; align-items: center; gap: 8px; }
-.pa-row .pf { font-family: var(--mono); font-size: 10.5px; color: var(--dim); width: 40px; }
-.pa-row .pf b { color: var(--ox); }
+.pa-row .pf { width: 46px; display: flex; }
 .pa-btn { font-size: 12px; border: 1px solid var(--line); background: var(--paper); border-radius: 7px; padding: 5px 11px; color: var(--ink); transition: border-color .15s, color .15s; }
 .pa-btn:hover { border-color: var(--ox); color: var(--ox); }
 .pa-btn.text { border-style: dashed; }
 a.pa-btn { text-decoration: none; }
 .pa-btn[disabled] { opacity: .4; cursor: not-allowed; }
 
-.snip-lbl { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--faint); display: flex; align-items: center; gap: 8px; }
-.snip-lbl .rule { flex: 1; height: 1px; background: var(--line); }
 .snip { position: relative; background: var(--card2); border: 1px solid var(--line2); border-radius: 11px; padding: 16px 17px 26px; }
 .snip::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 42px; border-radius: 0 0 11px 11px; background: linear-gradient(transparent, var(--card2)); }
 .snip h1 { font-family: var(--serif); font-size: 17px; font-weight: 600; margin-bottom: 9px; line-height: 1.25; }
@@ -157,22 +232,23 @@ a.pa-btn { text-decoration: none; }
 .snip code { font-family: var(--mono); }
 .snip-hint { font-size: 11px; color: var(--faint); text-align: center; }
 .snip-hint b { color: var(--ox); font-weight: 500; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; text-transform: none; letter-spacing: 0; }
-.seg button { font-size: 11px; font-weight: 500; padding: 3px 9px; color: var(--dim); background: var(--paper); }
-.seg button + button { border-left: 1px solid var(--line); }
-.seg button.on { background: var(--ox-soft); color: var(--ox); }
-.seg button[disabled] { opacity: .4; cursor: not-allowed; }
 .render { width: 100%; height: calc(100vh - 300px); min-height: 360px; border: 1px solid var(--line2); border-radius: 11px; background: #fff; }
-@media (min-width: 1081px) { .app[data-render="rendered"] { --prev: min(680px, 48vw); } }
 .added { font-family: var(--mono); font-size: 10.5px; color: var(--faint); white-space: nowrap; }
 
 .prev-empty { padding: 60px 24px; text-align: center; color: var(--faint); }
 .prev-empty .big { font-family: var(--serif); font-size: 18px; color: var(--dim); margin-bottom: 6px; }
+.list-empty { padding: 72px 24px; text-align: center; color: var(--faint); display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; }
+.list-empty .big { font-family: var(--serif); font-size: 19px; color: var(--dim); }
+.list-empty .pa-btn { margin-top: 6px; }
 
 /* ---------------- ⌘K palette ---------------- */
-.scrim { position: fixed; inset: 0; background: rgba(42,36,32,.42); backdrop-filter: blur(2px); display: none; z-index: 100; align-items: flex-start; justify-content: center; padding-top: 12vh; }
-.scrim.open { display: flex; }
-.palette { width: min(620px, 92vw); background: var(--card); border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 30px 70px rgba(42,24,18,.34); overflow: hidden; }
+.scrim { position: fixed; inset: 0; background: rgba(42,36,32,.42); backdrop-filter: blur(2px); display: none; z-index: 100; align-items: flex-start; justify-content: center; padding-top: 9px; }
+.scrim.open { display: flex; animation: scrimIn .16s ease-out; }
+.scrim.open .palette { animation: palIn .26s cubic-bezier(.2,.8,.2,1); }
+@keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+/* starts as the search bar's own outline (440px wide, one row tall) and opens downward */
+@keyframes palIn { from { opacity: .4; clip-path: inset(0 max(0px, calc(50% - 220px)) calc(100% - 38px) max(0px, calc(50% - 220px)) round 10px); } to { opacity: 1; clip-path: inset(0 0 0 0 round 15px); } }
+.palette { width: min(620px, 92vw); background: rgba(251,248,242,.86); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 30px 70px rgba(42,24,18,.34); overflow: hidden; }
 .pal-in { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line2); }
 .pal-in .pr { font-family: var(--mono); color: var(--ox); font-size: 18px; }
 .pal-in input { flex: 1; border: none; background: none; font-family: var(--mono); font-size: 17px; color: var(--ink); }
@@ -186,6 +262,7 @@ a.pa-btn { text-decoration: none; }
 .pal-item .ptl { display: flex; align-items: center; gap: 9px; }
 .pal-item .ptt { font-family: var(--serif); font-size: 14.5px; font-weight: 500; }
 .pal-item .pd { font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pal-item .pd mark { background: #F3E3B5; color: var(--ink); border-radius: 3px; padding: 0 2px; }
 .pal-item.sel { background: var(--ox-soft); }
 .pal-item.sel .ptt { color: var(--ox); }
 .pal-item .pr2 { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 11px; color: var(--dim); }
@@ -199,10 +276,24 @@ a.pa-btn { text-decoration: none; }
 .toast { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(14px); background: var(--ink); color: var(--card); font-size: 12.5px; padding: 9px 15px; border-radius: 9px; box-shadow: 0 10px 30px rgba(0,0,0,.28); opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 200; display: flex; align-items: center; gap: 9px; }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .toast .tick { color: #a7cf96; }
+.toast.bad .tick { color: #f0a59a; }
 .toast .p { font-family: var(--mono); font-size: 11.5px; color: #d8cdb8; }
 
 @media (max-width: 1080px) { :root { --prev: 0px; } .app[data-prev] .body { grid-template-columns: var(--side) 1fr 0 !important; } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* press feedback lands on pointer-down, before the click commits */
+button:active:not([disabled]), a.pa-btn:active, .kbar:active { transform: scale(.97); transition: transform .1s ease-out; }
+.prev-grip:active { transform: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } button:active, a.pa-btn:active, .kbar:active { transform: none; } }
+@media (prefers-reduced-transparency: reduce) {
+  .list-head, .grp { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .prev-tabs { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .scrim { backdrop-filter: none; background: rgba(42,36,32,.7); }
+  .palette { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  :root { --line: #b3a78f; --line2: #c8bea9; --faint: #776d5a; --dim: #574f42; }
+  .fmt:not(.primary) { opacity: 1; }
+}
 </style>
 </head>
 <body>
@@ -213,10 +304,10 @@ a.pa-btn { text-decoration: none; }
     <div class="brand">sh<em>e</em>lf</div>
     <div class="kbar" id="kopen">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3-3"/></svg>
-      <span class="txt">Search titles, descriptions, tags…</span>
+      <span class="txt" id="kbartxt">Search titles, descriptions, tags…</span>
       <span class="kk">⌘K</span>
     </div>
-    <div class="mode"><span class="dot"></span> Enhanced · copy text on</div>
+    <div class="mode"><span class="dot"></span> Enhanced · copy source on</div>
     <button class="prevopen" id="prevopen" title="Show preview ( ] )">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="15" y1="4" x2="15" y2="20"/></svg>
     </button>
@@ -232,7 +323,9 @@ a.pa-btn { text-decoration: none; }
         <div class="viewseg" id="viewseg">
           <button class="on" data-v="subject">Subject</button>
           <button data-v="kind">Kind</button>
+          <button data-v="archived">Archived</button>
         </div>
+        <div class="starred" id="starred" aria-label="Starred documents"></div>
         <div class="tree" id="tree"></div>
         <div class="side-foot" id="sidefoot"></div>
       </div>
@@ -240,13 +333,21 @@ a.pa-btn { text-decoration: none; }
 
     <section class="list">
       <div class="list-head">
-        <span>Grouped by <span class="now" id="nowview">subject</span></span>
+        <span class="now" id="nowview">Grouped by subject</span>
+        <select class="typesel" id="typesel" aria-label="Filter by kind"></select>
+        <select class="typesel" id="fmtsel" aria-label="Filter by format"></select>
+        <select class="typesel" id="sortsel" aria-label="Sort"></select>
         <span class="ct" id="listct"></span>
       </div>
       <div id="listbody"></div>
     </section>
 
-    <aside class="prev" id="prev"></aside>
+    <aside class="prev" id="prev">
+      <div class="prev-grip" id="prevgrip" role="separator" aria-orientation="vertical" aria-label="Resize preview pane" tabindex="0" title="Drag to resize · double-click to reset">
+        <span class="knob"><svg viewBox="0 0 6 16" fill="currentColor"><circle cx="1.5" cy="3" r="1.1"/><circle cx="4.5" cy="3" r="1.1"/><circle cx="1.5" cy="8" r="1.1"/><circle cx="4.5" cy="8" r="1.1"/><circle cx="1.5" cy="13" r="1.1"/><circle cx="4.5" cy="13" r="1.1"/></svg></span>
+      </div>
+      <div class="prev-pane" id="prevpane"></div>
+    </aside>
   </div>
 </div>
 
@@ -256,10 +357,10 @@ a.pa-btn { text-decoration: none; }
     <div class="pal-in">
       <span class="pr">›</span>
       <input id="palinput" placeholder="Search your library…" autocomplete="off" spellcheck="false">
-      <span class="esc">esc</span>
+      <span class="esc">Esc</span>
     </div>
     <div class="pal-results" id="palresults"></div>
-    <div class="pal-foot"><span><b>↑↓</b> move</span><span><b>⏎</b> copy path</span><span><b>⌥⏎</b> copy text</span><span><b>esc</b> close</span></div>
+    <div class="pal-foot"><span><b>↑↓</b> Move</span><span><b>⏎</b> Show</span><span><b>⇧⏎</b> Copy path</span><span><b>⌥⏎</b> Copy source</span><span><b>Esc</b> Close</span></div>
   </div>
 </div>
 
@@ -268,6 +369,8 @@ a.pa-btn { text-decoration: none; }
 <script>
 /* ---------------- data ---------------- */
 const ENHANCED = location.protocol !== "file:";
+// Served by `shelf open` on this machine (not a published copy).
+const LIVE = ENHANCED && /^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname);
 const PAGE = __SHELF_DATA__;
 const ROOT = PAGE.root;
 const DOCS = PAGE.docs;
@@ -291,14 +394,6 @@ function renderModeFor(fmt, enhanced){
   if(fmt==="md") return enhanced ? "markdown" : null;
   return null;
 }
-const PREVIEW_MODE_KEY = "shelf.previewMode";
-function loadPreviewMode(storage){
-  try { return storage && storage.getItem(PREVIEW_MODE_KEY)==="rendered" ? "rendered" : "snippet"; }
-  catch(e){ return "snippet"; }
-}
-function savePreviewMode(storage, mode){
-  try { if(storage) storage.setItem(PREVIEW_MODE_KEY, mode); } catch(e){}
-}
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 function formatAdded(iso){
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso||"");
@@ -306,10 +401,53 @@ function formatAdded(iso){
   return `${MONTHS[+m[2]-1]} ${+m[3]}, ${m[1]}`;
 }
 /* preview:end */
+/* layout:start */
+// Preview pane width: it starts at PREV_DEFAULT, never drops below PREV_MIN, and never grows
+// so wide that the document list gets less than LIST_MIN.
+const PREV_DEFAULT = 1200, PREV_MIN = 320, LIST_MIN = 420, RUBBER = 80;
+function prevBounds(windowW, sideW){ return {min: PREV_MIN, max: Math.max(PREV_MIN, windowW - sideW - LIST_MIN)}; }
+function clampPrev(w, b){ return Math.round(Math.min(b.max, Math.max(b.min, w))); }
+// Dragged past a limit, the edge follows with growing resistance and never goes more than
+// RUBBER px beyond it; on release it springs back to the limit.
+function rubberBand(w, b){
+  const pull = over=> RUBBER * (1 - 1 / (over / RUBBER * 0.55 + 1));
+  if(w > b.max) return b.max + pull(w - b.max);
+  if(w < b.min) return b.min - pull(b.min - w);
+  return w;
+}
+function formatSize(n){
+  if(typeof n !== "number" || !(n >= 0)) return "";
+  if(n < 1024) return `${n} B`;
+  const units = ["KB","MB","GB"]; let v = n / 1024, i = 0;
+  while(v >= 1023.5 && i < units.length - 1){ v /= 1024; i++; }
+  return `${v < 9.95 ? v.toFixed(1) : Math.round(v)} ${units[i]}`;
+}
+function byText(x, y){ return (x||"").localeCompare(y||""); }
+function byName(a, b){ return a.title.localeCompare(b.title, undefined, {sensitivity:"base", numeric:true}); }
+function modifiedOf(d){ return d.updated || d.added || ""; }
+const SORTS = {
+  "created-desc": ["Newest created", (a,b)=> byText(b.added, a.added)],
+  "created-asc": ["Oldest created", (a,b)=> byText(a.added, b.added)],
+  "modified-desc": ["Newest modified", (a,b)=> byText(modifiedOf(b), modifiedOf(a))],
+  "modified-asc": ["Oldest modified", (a,b)=> byText(modifiedOf(a), modifiedOf(b))],
+  "name-asc": ["Name A–Z", byName],
+  "name-desc": ["Name Z–A", (a,b)=> byName(b, a)],
+};
+const SORT_DEFAULT = "created-desc";
+function sortDocs(ds, key){ const by = (SORTS[key] || SORTS[SORT_DEFAULT])[1]; return ds.slice().sort((a,b)=> by(a,b) || a.id.localeCompare(b.id)); }
+// Starred documents in their saved order.
+function starredDocs(ds){ return ds.filter(d=> d.star != null).sort((a,b)=> a.star - b.star || a.id.localeCompare(b.id)); }
+// `id` moved to position `to` of the list without it (clamped to the ends).
+function moveId(ids, id, to){ const out = ids.filter(x=> x !== id); out.splice(Math.max(0, Math.min(out.length, to)), 0, id); return out; }
+/* layout:end */
 
 /* ---------------- state ---------------- */
-let view = "subject";       // subject | kind
-let filter = null;          // null | {group} | {kind}
+let view = "subject";       // subject | kind | archived
+let filter = null;          // null | {group} | {kind}  (sidebar)
+let typeFilter = "";        // "" = all kinds, else a kind (list-head dropdown)
+let fmtFilter = "";         // "" = all formats, else a format (list-head dropdown)
+const VIEW_LABEL = {subject:"Grouped by subject", kind:"Grouped by kind", archived:"Archived, grouped by subject"};
+let sortKey = (()=>{ try { const k = localStorage.getItem("shelf.sort"); return SORTS[k] ? k : SORT_DEFAULT; } catch(e){ return SORT_DEFAULT; } })();
 let sel = 0;                // index into visible rows
 let visRows = [];           // [{doc, el}]
 
@@ -317,32 +455,53 @@ let visRows = [];           // [{doc, el}]
 const toast = document.getElementById("toast");
 const toastpath = document.getElementById("toastpath");
 let toastT;
-function copy(text, label){
-  try { navigator.clipboard && navigator.clipboard.writeText(text); } catch(e){}
-  toastpath.textContent = text.length>52 ? "…"+text.slice(-50) : text;
-  toast.querySelector("span:nth-child(2)").textContent = label||"Copied path";
+function notify(label, detail, bad){
+  toast.classList.toggle("bad", !!bad);
+  toast.querySelector(".tick").textContent = bad ? "!" : "✓";
+  toast.querySelector("span:nth-child(2)").textContent = label;
+  toastpath.textContent = detail ? (detail.length>52 ? "…"+detail.slice(-50) : detail) : "";
   toast.classList.add("show"); clearTimeout(toastT);
-  toastT = setTimeout(()=>toast.classList.remove("show"), 1400);
+  toastT = setTimeout(()=>toast.classList.remove("show"), bad ? 3200 : 1400);
 }
-function copyText(path){
-  fetch(path).then(r=>r.text()).then(t=>copy(t,"Copied text")).catch(()=>copy("","Copy failed"));
+function copy(text, label){
+  let write;
+  try { write = navigator.clipboard.writeText(text); } catch(e){ write = Promise.reject(e); }
+  write.then(()=> notify(label||"Copied path", text), ()=> notify("Copy failed", "", true));
+}
+// Copies a document's raw source (the Markdown or HTML itself, not the rendered text).
+function copySource(path){
+  fetch(docURL(path)).then(r=>{ if(!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+    .then(t=> copy(t, "Copied source")).catch(()=> notify("Copy failed", "", true));
 }
 
 /* ---------------- sidebar ---------------- */
+// Repo, topic, kind and format names arrive as lowercase identifiers; show them as names.
+const ACRONYMS = {os:"OS", ai:"AI", api:"API", ui:"UI", ux:"UX", sms:"SMS", pdf:"PDF", html:"HTML", md:"MD", txt:"TXT", cli:"CLI", rag:"RAG", ci:"CI", seo:"SEO", llm:"LLM", mcp:"MCP", ios:"iOS", tts:"TTS", ab:"A/B", qa:"QA", sdk:"SDK", url:"URL"};
+function pretty(s){ return String(s==null?"":s).split(/[-_\s]+/).filter(Boolean).map(w=> ACRONYMS[w.toLowerCase()] || w.charAt(0).toUpperCase()+w.slice(1)).join(" "); }
+function fmtClass(f){ return ["html","md","txt","pdf"].includes(f) ? `fmt-${f}` : "fmt-other"; }
+function fmtBadge(x){ return `<span class="fmt ${fmtClass(x.f)} ${x.primary?'primary':''}" title="${x.primary?'Primary format':'Also available'}">${esc(String(x.f).toUpperCase())}</span>`; }
+// The list-head dropdowns narrow every view; the sidebar picks one group within them.
+// Archiving is a field: `shelf doc update <id> --archive` (and --unarchive to restore).
+function isArchived(d){ return d.archived === true; }
+function shownTags(d){ return d.tags; }
+function archivedBadge(d){ return isArchived(d) ? `<span class="archived-pill">Archived</span>` : ""; }
+// The Archived view shows only archived documents; every other view hides them.
+function passesListFilters(d){ return (view==="archived") === isArchived(d) && (!typeFilter || d.kind===typeFilter) && (!fmtFilter || d.formats.some(x=>x.f===fmtFilter)); }
 function renderSidebar(){
   const tree = document.getElementById("tree");
-  const counts = {};
-  DOCS.forEach(d=>{ const g=d.anchor.group; counts[g]=(counts[g]||0)+1; });
-  const kcounts = {}; DOCS.forEach(d=> kcounts[d.kind]=(kcounts[d.kind]||0)+1);
-  let h = `<div class="all ${filter===null?'on':''}" data-all="1">All documents <span class="n">${DOCS.length}</span></div>`;
-  if(view==="subject"){
-    h += `<div class="cat">Repos</div>`;
-    REPO_ORDER.forEach(g=> h+=`<div class="item ${filter&&filter.group===g?'on':''}" data-group="${esc(g)}">${esc(g)} <span class="n">${counts[g]||0}</span></div>`);
-    h += `<div class="cat">Topics</div>`;
-    TOPIC_ORDER.forEach(g=> h+=`<div class="item ${filter&&filter.group===g?'on':''}" data-group="${esc(g)}">${esc(g)} <span class="n">${counts[g]||0}</span></div>`);
-  } else {
+  const base = DOCS.filter(passesListFilters);
+  const counts = {}; base.forEach(d=>{ const g=d.anchor.group; counts[g]=(counts[g]||0)+1; });
+  const kcounts = {}; base.forEach(d=> kcounts[d.kind]=(kcounts[d.kind]||0)+1);
+  const item = (attr, value, on, n)=> `<div class="item ${on?'on':''} ${n?'':'zero'}" ${attr}="${esc(value)}">${esc(pretty(value))} <span class="n">${n||0}</span></div>`;
+  let h = `<div class="all ${filter===null?'on':''}" data-all="1">All documents <span class="n">${base.length}</span></div>`;
+  if(view==="kind"){
     h += `<div class="cat">Kinds</div>`;
-    KIND_ORDER.forEach(k=> h+=`<div class="item ${filter&&filter.kind===k?'on':''}" data-kind="${esc(k)}">${esc(k)} <span class="n">${kcounts[k]||0}</span></div>`);
+    KIND_ORDER.forEach(k=> h+=item("data-kind", k, filter&&filter.kind===k, kcounts[k]));
+  } else {
+    h += `<div class="cat">Repos</div>`;
+    REPO_ORDER.forEach(g=> h+=item("data-group", g, filter&&filter.group===g, counts[g]));
+    h += `<div class="cat">Topics</div>`;
+    TOPIC_ORDER.forEach(g=> h+=item("data-group", g, filter&&filter.group===g, counts[g]));
   }
   tree.innerHTML = h;
   tree.querySelectorAll("[data-group],[data-kind],[data-all]").forEach(el=>{
@@ -353,54 +512,75 @@ function renderSidebar(){
       sel=0; renderSidebar(); renderList();
     });
   });
-  document.getElementById("sidefoot").innerHTML = `__SHELF_DOC_COUNT__ docs<br><b>${ENHANCED ? "enhanced" : "core"}</b> · ${ENHANCED ? location.host : "file"}<br>${ENHANCED ? ROOT : FILE_ROOT}`;
+  const archived = DOCS.filter(isArchived).length;
+  document.getElementById("sidefoot").innerHTML = `${DOCS.length - archived} active · ${archived} archived<br><b>${ENHANCED ? "enhanced" : "core"}</b> · ${ENHANCED ? location.host : "file"}<br>${ENHANCED ? ROOT : FILE_ROOT}`;
 }
 
 /* ---------------- list ---------------- */
+const STALE_DAYS = 60;
+function lastTouched(d){ return d.updated || d.added || ""; }
+function ageDays(iso){
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso||""); if(!m) return null;
+  return Math.max(0, Math.floor((Date.now() - new Date(+m[1], +m[2]-1, +m[3]).getTime()) / 864e5));
+}
 function visibleDocs(){
-  let ds = DOCS.slice();
+  let ds = DOCS.filter(passesListFilters);
   if(filter && filter.group) ds = ds.filter(d=>d.anchor.group===filter.group);
   if(filter && filter.kind) ds = ds.filter(d=>d.kind===filter.kind);
   return ds;
 }
 function groupsFor(ds){
   const groups = [];
-  if(view==="subject"){
-    REPO_ORDER.forEach(g=>{ const items=ds.filter(d=>d.anchor.type==="repo"&&d.anchor.group===g); if(items.length){ const subj=items[0].anchor.subject; groups.push({label:g, sub:subj, items}); }});
-    TOPIC_ORDER.forEach(g=>{ const items=ds.filter(d=>d.anchor.type==="topic"&&d.anchor.group===g); if(items.length) groups.push({label:g, items}); });
+  ds = sortDocs(ds, sortKey);  // every group keeps the chosen order
+  if(view==="subject" || view==="archived"){
+    REPO_ORDER.forEach(g=>{ const items=ds.filter(d=>d.anchor.type==="repo"&&d.anchor.group===g); if(items.length){ const subj=items[0].anchor.subject; groups.push({label:pretty(g), sub:pretty(subj), items}); }});
+    TOPIC_ORDER.forEach(g=>{ const items=ds.filter(d=>d.anchor.type==="topic"&&d.anchor.group===g); if(items.length) groups.push({label:pretty(g), items}); });
   } else {
-    KIND_ORDER.forEach(k=>{ const items=ds.filter(d=>d.kind===k); if(items.length) groups.push({label:k, items}); });
+    KIND_ORDER.forEach(k=>{ const items=ds.filter(d=>d.kind===k); if(items.length) groups.push({label:pretty(k), items}); });
   }
   return groups;
 }
+function staleBadge(d){
+  if(isArchived(d)) return "";
+  const age = ageDays(lastTouched(d));
+  return age!==null && age>=STALE_DAYS ? `<span class="stale" title="Last updated ${age} days ago.">Stale</span>` : "";
+}
 function rowHTML(d){
-  const fmts = d.formats.map(x=>`<span class="f ${x.primary?'primary':''}">${esc(x.f)}</span>`).join("");
-  return `<div class="l">
-      <div class="tl"><span class="title">${esc(d.title)}</span><span class="kind k-${esc(d.kind)}">${esc(d.kind)}</span></div>
-      <div class="meta"><span class="id">${esc(d.id)}</span><span class="tags">${d.tags.map(esc).join(" · ")}</span></div>
+  const fmts = d.formats.map(fmtBadge).join("");
+  return `${starButton(d)}<div class="l">
+      <div class="tl"><span class="title">${esc(d.title)}</span><span class="kind k-${esc(d.kind)}">${esc(pretty(d.kind))}</span></div>
+      <div class="meta"><span class="id">${esc(d.id)}</span><span class="tags">${shownTags(d).map(t=>esc(pretty(t))).join(" · ")}</span></div>
     </div>
-    <div class="r"><span class="added">${esc(formatAdded(d.added))}</span><div class="fmts">${fmts}</div></div>`;
+    <div class="r">${staleBadge(d)}<span class="added" title="Created ${esc(formatAdded(d.added))} · Updated ${esc(formatAdded(lastTouched(d)))}">${esc(formatAdded(d.added))}</span><div class="fmts">${fmts}</div></div>`;
 }
 function renderList(){
   const body = document.getElementById("listbody");
   const ds = visibleDocs();
   const groups = groupsFor(ds);
-  document.getElementById("nowview").textContent = view;
-  document.getElementById("listct").textContent = ds.length + " / " + DOCS.length;
+  document.getElementById("nowview").textContent = VIEW_LABEL[view];
+  document.getElementById("listct").textContent = ds.length + " of " + DOCS.length;
   body.innerHTML = "";
   visRows = [];
+  if(!groups.length){
+    body.innerHTML = view==="archived" && !typeFilter && !fmtFilter && !filter
+      ? `<div class="list-empty"><div class="big">Nothing archived</div><div>Archived reports show up here and stay out of the other views.</div></div>`
+      : `<div class="list-empty"><div class="big">No documents match</div><div>Try another kind, format or group.</div><button class="pa-btn" id="clearfilters">Clear filters</button></div>`;
+    const cf = document.getElementById("clearfilters"); if(cf) cf.addEventListener("click", ()=>{ filter=null; typeFilter=""; fmtFilter=""; sel=0; syncControls(); renderSidebar(); renderList(); });
+  }
   groups.forEach(g=>{
     const gh = document.createElement("div"); gh.className="grp";
-    gh.innerHTML = `<span class="g">${esc(g.label)}</span>${g.sub?`<span class="s">${esc(g.sub)}</span>`:""}<span class="rule"></span>`;
+    gh.innerHTML = `<span class="g">${esc(g.label)}</span>${g.sub?`<span class="s">${esc(g.sub)}</span>`:""}<span class="rule"></span><span class="gn">${g.items.length}</span>`;
     body.appendChild(gh);
     g.items.forEach(d=>{
       const row = document.createElement("div"); row.className="row"; row.innerHTML=rowHTML(d);
       const idx = visRows.length;
-      row.addEventListener("click", ()=>{ sel=idx; paint(); });
+      // Selects on press, not release, so the row answers the moment it is touched.
+      row.addEventListener("pointerdown", e=>{ if(e.button!==0 || sel===idx) return; sel=idx; paint(); });
       body.appendChild(row);
       visRows.push({doc:d, el:row});
     });
   });
+  if(pendingDoc){ const i = visRows.findIndex(r=>r.doc.id===pendingDoc); if(i>=0) sel=i; pendingDoc=null; }
   if(sel>=visRows.length) sel = Math.max(0, visRows.length-1);
   paint();
 }
@@ -408,11 +588,43 @@ function paint(){
   visRows.forEach((r,i)=> r.el.classList.toggle("sel", i===sel));
   renderPreview(visRows[sel] ? visRows[sel].doc : null);
   if(visRows[sel]) visRows[sel].el.scrollIntoView({block:"nearest"});
+  writeHash();
+}
+
+/* ---------------- link state (#view=…&doc=…) ---------------- */
+// Everything that decides what is on screen lives in the URL hash, so a reload, a
+// bookmark or a pasted link lands on the same view, filters, document and tab.
+let pendingDoc = null;
+function applyHash(){
+  const p = new URLSearchParams(location.hash.slice(1));
+  view = ["subject","kind","archived"].includes(p.get("view")) ? p.get("view") : "subject";
+  filter = p.get("group") ? {group:p.get("group")} : p.get("kind") ? {kind:p.get("kind")} : null;
+  typeFilter = p.get("type") || "";
+  fmtFilter = p.get("format") || "";
+  if(p.get("tab")==="preview" || p.get("tab")==="details") prevTab = p.get("tab");
+  pendingDoc = p.get("doc");
+}
+function writeHash(){
+  const p = new URLSearchParams();
+  if(view!=="subject") p.set("view", view);
+  if(filter && filter.group) p.set("group", filter.group);
+  if(filter && filter.kind) p.set("kind", filter.kind);
+  if(typeFilter) p.set("type", typeFilter);
+  if(fmtFilter) p.set("format", fmtFilter);
+  const d = visRows[sel] && visRows[sel].doc; if(d) p.set("doc", d.id);
+  if(prevTab!=="preview") p.set("tab", prevTab);
+  const h = p.toString();
+  if(h !== location.hash.slice(1)) history.replaceState(null, "", h ? "#"+h : location.pathname + location.search);
+}
+function syncControls(){
+  document.querySelectorAll("#viewseg button").forEach(x=> x.classList.toggle("on", x.dataset.v===view));
+  const ts = document.getElementById("typesel"), fs = document.getElementById("fmtsel");
+  if(ts){ ts.value = typeFilter; if(ts.value!==typeFilter){ typeFilter=""; ts.value=""; } ts.classList.toggle("set", !!typeFilter); }
+  if(fs){ fs.value = fmtFilter; if(fs.value!==fmtFilter){ fmtFilter=""; fs.value=""; } fs.classList.toggle("set", !!fmtFilter); }
 }
 
 /* ---------------- preview ---------------- */
-function previewStorage(){ try { return window.localStorage; } catch(e){ return null; } }
-let previewMode = loadPreviewMode(previewStorage());
+let prevTab = (()=>{ try { return localStorage.getItem("shelf.prevTab")==="details" ? "details" : "preview"; } catch(e){ return "preview"; } })();
 let renderSeq = 0;   // bumps on every renderPreview, so a slow Markdown fetch never lands on a newer document
 
 // Pinned with Subresource Integrity; loaded only the first time Markdown is rendered.
@@ -449,54 +661,83 @@ function renderMarkdownInto(frame, path, seq){
   });
 }
 
+// The one place iframes are built: HTML runs sandboxed scripts, Markdown gets no scripts.
+function frameHTML(d, main, how){
+  return how==="iframe"
+    ? `<iframe class="render" sandbox="allow-scripts allow-popups" src="${esc(docURL(main.path))}" title="${esc(d.title)}"></iframe>`
+    : `<iframe class="render" id="mdframe" sandbox="allow-popups allow-popups-to-escape-sandbox" title="${esc(d.title)}"></iframe>`;
+}
 function renderPreview(d){
-  const prev = document.getElementById("prev");
+  const prev = document.getElementById("prevpane");
   const seq = ++renderSeq;
-  if(!d){ document.getElementById("app").dataset.render = "snippet"; prev.innerHTML = `<div class="prev-empty"><div class="big">Nothing selected</div><div>Pick a document to peek inside.</div></div>`; return; }
-  const a=d.anchor;
-  const anchorLabel = a.type==="repo" ? `${a.group} · ${a.subject}` : a.group;
+  const tabs = `<div class="prev-tabs" role="tablist">
+      <button class="tab ${prevTab==='preview'?'on':''}" data-tab="preview" role="tab">Preview</button>
+      <button class="tab ${prevTab==='details'?'on':''}" data-tab="details" role="tab">Details</button>
+      <button class="prev-close" id="prevclose" title="Hide preview ( ] )">›</button></div>`;
+  const wire = ()=>{
+    prev.querySelectorAll("[data-tab]").forEach(b=> b.addEventListener("click", e=>{
+      e.stopPropagation(); if(b.dataset.tab===prevTab) return;
+      prevTab = b.dataset.tab; try { localStorage.setItem("shelf.prevTab", prevTab); } catch(err){}
+      renderPreview(d); writeHash();
+    }));
+    document.getElementById("prevclose").addEventListener("click", ()=> app.dataset.prev = "closed");
+  };
+  if(!d){ prev.innerHTML = `${tabs}<div class="prev-body"><div class="prev-empty"><div class="big">No document selected</div><div>Choose a document from the list to preview it.</div></div></div>`; wire(); return; }
   const main = primary(d);
   const how = renderModeFor(main.f, ENHANCED);
-  const mode = how ? previewMode : "snippet";
-  document.getElementById("app").dataset.render = mode;
-  const noRender = main.f==="md" ? "Markdown renders only when the library is served (shelf open)" : `No rendered view for ${main.f}`;
-  const view = mode==="snippet"
-    ? `<div class="snip">${d.snippet}</div>
-    <div class="snip-hint">first lines · <b>Rendered</b> or <b>Open</b> to read the rest</div>`
-    : how==="iframe"
-    ? `<iframe class="render" sandbox="allow-scripts allow-popups" src="${esc(docURL(main.path))}" title="${esc(d.title)}"></iframe>
-    <div class="snip-hint">rendered in a sandbox · <b>Open</b> for a full tab</div>`
-    : `<iframe class="render" id="mdframe" sandbox="allow-popups allow-popups-to-escape-sandbox" title="${esc(d.title)}"></iframe>
-    <div class="snip-hint">rendered Markdown · <b>Open</b> for the source file</div>`;
+  if(prevTab==="preview"){
+    // tab 1: the selected file itself, filling the pane
+    const body = how
+      ? frameHTML(d, main, how)
+      : `<div class="snip">${d.snippet}</div>
+    <div class="snip-hint">${main.f==="md" ? "Markdown renders only when the library is served by <b>shelf open</b>." : `${esc(main.f.toUpperCase())} files have no rendered view.`} Open it from <b>Details</b>.</div>`;
+    const bar = `<div class="prev-bar"><span class="kind k-${esc(d.kind)}">${esc(pretty(d.kind))}</span><span class="pt" title="${esc(d.title)}">${esc(d.title)}</span>${starButton(d)}<a class="pa-btn" href="${esc(docURL(main.path))}" target="_blank" rel="noopener">Open</a></div>`;
+    prev.innerHTML = `${tabs}<div class="prev-body"><div class="prev-full">${bar}${body}</div></div>`;
+    wire();
+    if(how==="markdown") renderMarkdownInto(document.getElementById("mdframe"), main.path, seq);
+    return;
+  }
+  // tab 2: details (metadata and actions)
+  const a=d.anchor;
+  const anchorLabel = a.type==="repo" && a.subject ? `${pretty(a.group)} · ${pretty(a.subject)}` : pretty(a.group);
+  const age = ageDays(lastTouched(d));
+  const ago = age===null ? "" : ` · ${age===0 ? "today" : age===1 ? "1 day ago" : `${age} days ago`}`;
+  const sizes = d.formats.map(x=> x.size).filter(n=> typeof n==="number");
+  const row = (label, value)=> value ? `<dt>${label}</dt><dd>${value}</dd>` : "";
+  const meta = [
+    row("Description", esc(d.description)),
+    row(a.type==="repo" ? "Repo" : "Topic", esc(anchorLabel)),
+    row("Kind", esc(pretty(d.kind))),
+    row("Status", isArchived(d) ? "Archived" : "Active"),
+    row("Created", esc(formatAdded(d.added))),
+    row("Written", esc(formatAdded(d.doc_date))),
+    row("Last modified", d.updated ? esc(formatAdded(d.updated)) + ago : ""),
+    row("Total size", sizes.length ? esc(formatSize(sizes.reduce((s,n)=> s+n, 0))) : "—"),
+    row("Files", `<div class="files">${d.formats.map(x=> `<div>${fmtBadge(x)}<span class="sz">${esc(formatSize(x.size)) || "missing"}</span></div>`).join("")}</div>`),
+    row("Folder", d.folder ? `<span class="mono">${esc(d.folder)}</span>` : ""),
+    row("Imported from", d.imported_from ? `<span class="mono">${esc(d.imported_from)}</span>` : ""),
+    row("Published", d.publish ? "Yes" : "No"),
+    row("Tags", esc(shownTags(d).map(pretty).join(" · "))),
+  ].join("");
   const acts = d.formats.map(x=>{
     const p = absPath(d, x.f);
-    return `<div class="pa-row"><span class="pf">${x.primary?'<b>':''}${esc(x.f)}${x.primary?' ●</b>':''}</span>
+    return `<div class="pa-row"><span class="pf">${fmtBadge(x)}</span>
       <a class="pa-btn" href="${esc(docURL(x.path))}" target="_blank" rel="noopener">Open</a>
       <button class="pa-btn" data-copy="${esc(p)}">Copy path</button>
-      <button class="pa-btn text" ${ENHANCED&&x.text?`data-copytext="${esc(x.path)}"`:'disabled'} ${ENHANCED?'':'hidden'}>Copy text</button>${PAGE.source?`
+      <button class="pa-btn text" ${ENHANCED&&x.text?`data-copytext="${esc(x.path)}"`:'disabled'} ${ENHANCED?'':'hidden'} title="Copies the raw ${esc(String(x.f).toUpperCase())} source">Copy source</button>${PAGE.source?`
       <a class="pa-btn" href="${esc(PAGE.source+"/"+x.path.split("/").map(encodeURIComponent).join("/"))}" target="_blank" rel="noopener">Source</a>`:''}</div>`;
   }).join("");
-  prev.innerHTML = `<div class="prev-inner">
+  prev.innerHTML = `${tabs}<div class="prev-body"><div class="prev-inner">
     <div class="prev-top">
-      <div class="prev-krow"><span class="kind k-${esc(d.kind)}">${esc(d.kind)}</span><span class="prev-anchor">${esc(anchorLabel)}</span>
-        <button class="prev-close" id="prevclose" title="Hide preview">›</button></div>
-      <div class="prev-title">${esc(d.title)}</div>
-      <div class="prev-id">${esc(relPath(d, primary(d).f))}</div>
-      <div class="prev-tags">${d.tags.map(t=>`<span>${esc(t)}</span>`).join("")}</div>
+      <div class="prev-krow"><span class="kind k-${esc(d.kind)}">${esc(pretty(d.kind))}</span><span class="prev-anchor">${esc(anchorLabel)}</span>${archivedBadge(d)}${staleBadge(d)}</div>
+      <div class="prev-titlerow"><div class="prev-title">${esc(d.title)}</div>${starButton(d)}</div>
     </div>
+    <dl class="meta-list">${meta}</dl>
     <div class="prev-actions">${acts}</div>
-    <div class="snip-lbl">Preview <span class="seg"><button data-mode="snippet" class="${mode==='snippet'?'on':''}">Snippet</button><button data-mode="rendered" class="${mode==='rendered'?'on':''}" ${how?'':`disabled title="${esc(noRender)}"`}>Rendered</button></span><span class="rule"></span> ${esc(main.f)}</div>
-    ${view}
-  </div>`;
-  prev.querySelectorAll("[data-mode]").forEach(b=> b.addEventListener("click", e=>{
-    e.stopPropagation();
-    if(b.disabled || b.dataset.mode===mode) return;
-    previewMode = b.dataset.mode; savePreviewMode(previewStorage(), previewMode); renderPreview(d);
-  }));
-  if(mode==="rendered" && how==="markdown") renderMarkdownInto(document.getElementById("mdframe"), main.path, seq);
+  </div></div>`;
+  wire();
   prev.querySelectorAll("[data-copy]").forEach(b=> b.addEventListener("click", e=>{ e.stopPropagation(); copy(b.dataset.copy, "Copied path"); }));
-  prev.querySelectorAll("[data-copytext]").forEach(b=> b.addEventListener("click", e=>{ e.stopPropagation(); copyText(b.dataset.copytext); }));
-  const pc = document.getElementById("prevclose"); if(pc) pc.addEventListener("click", ()=> app.dataset.prev = "closed");
+  prev.querySelectorAll("[data-copytext]").forEach(b=> b.addEventListener("click", e=>{ e.stopPropagation(); copySource(b.dataset.copytext); }));
 }
 
 /* ---------------- ⌘K palette ---------------- */
@@ -504,7 +745,27 @@ const scrim = document.getElementById("scrim");
 const palinput = document.getElementById("palinput");
 const palresults = document.getElementById("palresults");
 let palRows = [], palSel = 0;
-function openPalette(){ scrim.classList.add("open"); palinput.value=""; renderPalette(""); palinput.focus(); }
+function openPalette(){ scrim.classList.add("open"); palinput.value=""; renderPalette(""); palinput.focus(); loadSearch(); }
+// Full text lives in search.json (index.html stays small); fetched once, on first search.
+let searchLoad = null;
+function loadSearch(){
+  if(searchLoad || !ENHANCED) return;
+  searchLoad = fetch("search.json", {cache:"no-store"}).then(r=> r.ok ? r.json() : {docs:{}}).then(j=>{
+    const texts = (j && j.docs) || {};
+    DOCS.forEach(d=>{ d.body = texts[d.id] || ""; d.bodyLower = d.body.toLowerCase(); });
+    if(scrim.classList.contains("open") && palinput.value.trim()) renderPalette(palinput.value);
+  }).catch(()=>{});
+}
+function bodyExcerpt(d, q){
+  if(!d.bodyLower) return "";
+  const words = q.split(/\s+/).filter(Boolean);
+  const at = words.map(w=> d.bodyLower.indexOf(w)).filter(i=> i>=0).sort((a,b)=>a-b)[0];
+  if(at===undefined) return "";
+  const from = Math.max(0, at-40), text = d.body.slice(from, at+80);
+  let out = esc(text);
+  words.forEach(w=>{ const re = new RegExp("(" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig"); out = out.replace(re, "<mark>$1</mark>"); });
+  return (from>0 ? "…" : "") + out + "…";
+}
 function closePalette(){ scrim.classList.remove("open"); }
 /* fuzzy:start */
 // Fuzzy match: every query character must appear in order. Each hit scores 1, plus 2 when it
@@ -521,7 +782,11 @@ function fuzzyScore(text, q){
 }
 // Every query word must match some field; titles count double. 0 means no match.
 function scoreMatch(d, q){ const fields=[[d.title,2],[d.description||"",1],[d.tags.join(" "),1],[d.id,1],[d.anchor.subject||"",1]]; let total=0;
-  for(const word of q.split(/\s+/).filter(Boolean)){ let best=0; for(const [text,weight] of fields) best=Math.max(best, weight*fuzzyScore(text, word)); if(!best) return 0; total+=best; }
+  for(const word of q.split(/\s+/).filter(Boolean)){ let best=0; for(const [text,weight] of fields) best=Math.max(best, weight*fuzzyScore(text, word));
+    // Full text (loaded from search.json) counts only as an exact substring. It outranks a loose
+    // fuzzy hit but stays below a real title or description match.
+    if(d.bodyLower && d.bodyLower.includes(word)) best=Math.max(best, 3*word.length);
+    if(!best) return 0; total+=best; }
   return total; }
 function rankDocs(ds, q){ return ds.map(d=>({d, s:scoreMatch(d,q)})).filter(r=>r.s>0).sort((a,b)=>b.s-a.s).map(r=>r.d); }
 /* fuzzy:end */
@@ -538,39 +803,195 @@ function renderPalette(q){
     g.items.forEach(d=>{
       const i = palRows.length; palRows.push(d);
       html += `<div class="pal-item" data-i="${i}">
-        <div class="pl"><div class="ptl"><span class="ptt">${esc(d.title)}</span><span class="kind k-${esc(d.kind)}">${esc(d.kind)}</span></div>
-          <div class="pd">${d.snippet.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().slice(0,64)}…</div></div>
-        <div class="pr2"><span class="added">${esc(formatAdded(d.added))}</span><span>${d.formats.map(x=>esc(x.f)).join(" · ")}</span><span class="ent">⏎</span></div></div>`;
+        <div class="pl"><div class="ptl"><span class="ptt">${esc(d.title)}</span><span class="kind k-${esc(d.kind)}">${esc(pretty(d.kind))}</span>${archivedBadge(d)}</div>
+          <div class="pd">${(q && !metaHasWords(d, q) && bodyExcerpt(d, q)) || d.snippet.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().slice(0,64)+"…"}</div></div>
+        <div class="pr2"><span class="added">${esc(formatAdded(d.added))}</span><span>${d.formats.map(x=>esc(x.f.toUpperCase())).join(" · ")}</span><span class="ent">⏎</span></div></div>`;
     });
   });
   palresults.innerHTML = html;
   palresults.querySelectorAll(".pal-item").forEach(el=>{
-    el.addEventListener("click", ()=>{ palSel=+el.dataset.i; paintPalette(); enterPalette(false); });
+    el.addEventListener("click", ()=>{ palSel=+el.dataset.i; paintPalette(); enterPalette("show"); });
     el.addEventListener("mousemove", ()=>{ palSel=+el.dataset.i; paintPalette(); });
   });
   paintPalette();
 }
+// Whether every query word literally appears in the metadata; when not, the palette shows
+// where the words appear in the full text instead of the opening lines.
+function metaHasWords(d, q){ const meta=[d.title, d.description||"", d.tags.join(" "), d.id, d.anchor.subject||""].join(" ").toLowerCase(); return q.split(/\s+/).filter(Boolean).every(w=> meta.includes(w)); }
 function groupsForList(ds){
   const groups=[];
-  REPO_ORDER.forEach(g=>{ const items=ds.filter(d=>d.anchor.type==="repo"&&d.anchor.group===g); if(items.length) groups.push({label:g, sub:items[0].anchor.subject, items}); });
-  TOPIC_ORDER.forEach(g=>{ const items=ds.filter(d=>d.anchor.type==="topic"&&d.anchor.group===g); if(items.length) groups.push({label:g, items}); });
+  REPO_ORDER.forEach(g=>{ const items=ds.filter(d=>d.anchor.type==="repo"&&d.anchor.group===g); if(items.length) groups.push({label:pretty(g), sub:pretty(items[0].anchor.subject), items}); });
+  TOPIC_ORDER.forEach(g=>{ const items=ds.filter(d=>d.anchor.type==="topic"&&d.anchor.group===g); if(items.length) groups.push({label:pretty(g), items}); });
   return groups;
 }
 function paintPalette(){ palresults.querySelectorAll(".pal-item").forEach((el,i)=>{ const on=(+el.dataset.i===palSel); el.classList.toggle("sel",on); if(on) el.scrollIntoView({block:"nearest"}); }); }
-function enterPalette(text){ const d=palRows[palSel]; if(!d) return; const p=primary(d); if(text){ if(ENHANCED&&p.text) copyText(p.path); } else copy(absPath(d,p.f),"Copied path"); closePalette(); }
+function enterPalette(how){
+  const d=palRows[palSel]; if(!d) return; const p=primary(d);
+  closePalette();
+  if(how==="path") copy(absPath(d,p.f), "Copied path");
+  else if(how==="source") copySourceOf(p);
+  else revealDoc(d.id);
+}
+function copySourceOf(p){
+  if(!ENHANCED) notify("Copy source works when the library is opened with shelf open", "", true);
+  else if(!p.text) notify(`${String(p.f).toUpperCase()} files have no text source to copy`, "", true);
+  else copySource(p.path);
+}
+// Select a document in the list and show it, switching tabs or clearing filters that hide it.
+function revealDoc(id){
+  const d = DOCS.find(x=> x.id===id); if(!d) return;
+  if(isArchived(d) !== (view==="archived")){ view = isArchived(d) ? "archived" : "subject"; filter = null; }
+  if(typeFilter && d.kind!==typeFilter) typeFilter = "";
+  if(fmtFilter && !d.formats.some(x=> x.f===fmtFilter)) fmtFilter = "";
+  if(filter && ((filter.group && d.anchor.group!==filter.group) || (filter.kind && d.kind!==filter.kind))) filter = null;
+  pendingDoc = id; app.dataset.prev = "open"; fitPrev();
+  syncControls(); renderSidebar(); renderList();
+}
+
+/* ---------------- stars ---------------- */
+const STAR_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>`;
+// Saving stars needs the token the local server puts in the page; without one, say why.
+function starLock(){
+  if(PAGE.token) return "";
+  if(!ENHANCED) return "Stars can't be changed in an offline file. Open the library with shelf open.";
+  if(!LIVE) return "Stars can't be changed on a published copy of the library.";
+  return "Stars can't be changed until the viewer restarts: the running server is older than this page.";
+}
+function starTitle(d){ return starLock() || (d.star!=null ? "Unstar (S)" : "Star (S)"); }
+function starButton(d){
+  const on = d.star!=null, lock = starLock();
+  return `<button class="star ${on?'on':''} ${lock?'ro':''}" data-star="${esc(d.id)}" aria-pressed="${on}" ${lock?'aria-disabled="true"':''} aria-label="${on?'Unstar':'Star'} ${esc(d.title)}" title="${esc(starTitle(d))}">${STAR_SVG}</button>`;
+}
+// Restyle every star on screen in place, so starring never reloads the preview.
+function paintStars(){
+  document.querySelectorAll("[data-star]").forEach(b=>{
+    const d = DOCS.find(x=> x.id===b.dataset.star); if(!d) return;
+    const on = d.star!=null;
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+    b.setAttribute("aria-label", `${on?'Unstar':'Star'} ${d.title}`); b.title = starTitle(d);
+  });
+}
+function renderStarred(){
+  const list = starredDocs(DOCS);
+  let h = `<div class="cat">Starred</div>`;
+  if(!list.length) h += `<div class="starred-empty">${starLock() ? "No starred documents." : "Press S or click a star to keep a document here."}</div>`;
+  list.forEach(d=>{ h += `<div class="sitem ${isArchived(d)?'arch':''}" data-sid="${esc(d.id)}" tabindex="0" draggable="${starLock()?'false':'true'}" title="${esc(d.title)}${starLock()?'':' · drag or ⌥↑↓ to reorder'}">${STAR_SVG}<span class="t">${esc(d.title)}</span></div>`; });
+  starredBox.innerHTML = h;
+}
+let saving = 0;
+function saveStars(path, body, done){
+  saving++;
+  return fetch(path, {method:"POST", headers:{"Content-Type":"application/json", "X-Shelf-Token":PAGE.token}, body:JSON.stringify(body)})
+    .then(r=> r.json().catch(()=>({})).then(j=>{ if(!r.ok) throw new Error(j.error || `HTTP ${r.status}`); return j; }))
+    .then(j=>{
+      DOCS.forEach(d=>{ d.star = j.stars && j.stars[d.id]!=null ? j.stars[d.id] : null; });
+      renderStarred(); paintStars();
+      if(done) notify(done);
+      return rebaseline();  // this save rewrote index.html; it is not an outside change
+    })
+    .catch(err=> notify("Couldn't save stars", err.message, true))
+    .finally(()=>{ saving--; });
+}
+function toggleStar(id){
+  const lock = starLock(); if(lock){ notify(lock, "", true); return; }
+  const d = DOCS.find(x=> x.id===id); if(!d) return;
+  saveStars("/api/star", {id, starred: d.star==null}, d.star==null ? "Starred" : "Unstarred");
+}
+function reorderStar(id, to){
+  const lock = starLock(); if(lock){ notify(lock, "", true); return; }
+  const ids = starredDocs(DOCS).map(d=> d.id);
+  const next = moveId(ids, id, to);
+  if(next.join("\n")===ids.join("\n")) return;
+  saveStars("/api/star-order", {ids: next}).then(()=>{ const el = starredBox.querySelector(`[data-sid="${CSS.escape(id)}"]`); if(el) el.focus(); });
+}
 
 /* ---------------- events ---------------- */
 const app = document.getElementById("app");
-document.getElementById("collapse").addEventListener("click", ()=> app.dataset.side="closed");
-document.getElementById("reopen").addEventListener("click", ()=> app.dataset.side="open");
-document.getElementById("prevopen").addEventListener("click", ()=> app.dataset.prev="open");
+const starredBox = document.getElementById("starred");
+document.getElementById("collapse").addEventListener("click", ()=>{ app.dataset.side="closed"; fitPrev(); });
+document.getElementById("reopen").addEventListener("click", ()=>{ app.dataset.side="open"; fitPrev(); });
+document.getElementById("prevopen").addEventListener("click", ()=>{ app.dataset.prev="open"; fitPrev(); });
+document.addEventListener("click", e=>{ const b = e.target.closest("[data-star]"); if(!b) return; e.stopPropagation(); toggleStar(b.dataset.star); });
+const listEl = document.querySelector(".list");
+listEl.addEventListener("scroll", ()=> listEl.classList.toggle("scrolled", listEl.scrollTop > 0), {passive:true});
+starredBox.addEventListener("click", e=>{ const it = e.target.closest("[data-sid]"); if(it) revealDoc(it.dataset.sid); });
+starredBox.addEventListener("keydown", e=>{
+  const it = e.target.closest("[data-sid]"); if(!it) return;
+  const items = [...starredBox.querySelectorAll("[data-sid]")], i = items.indexOf(it);
+  if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); revealDoc(it.dataset.sid); }
+  else if(e.key==="ArrowUp" || e.key==="ArrowDown"){
+    e.preventDefault(); e.stopPropagation();
+    const step = e.key==="ArrowUp" ? -1 : 1;
+    if(e.altKey) reorderStar(it.dataset.sid, i + step);
+    else if(items[i+step]) items[i+step].focus();
+  }
+});
+let dragSid = null;
+starredBox.addEventListener("dragstart", e=>{ const it = e.target.closest("[data-sid]"); if(!it) return; dragSid = it.dataset.sid; it.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", it.dataset.sid); });
+function dropSide(it, e){ const r = it.getBoundingClientRect(); return e.clientY > r.top + r.height/2 ? "after" : "before"; }
+function clearDrop(){ starredBox.querySelectorAll(".drop-before,.drop-after").forEach(x=> x.classList.remove("drop-before","drop-after")); }
+starredBox.addEventListener("dragover", e=>{
+  const it = e.target.closest("[data-sid]"); if(!dragSid || !it) return;
+  e.preventDefault(); clearDrop(); if(it.dataset.sid!==dragSid) it.classList.add("drop-" + dropSide(it, e));
+});
+starredBox.addEventListener("drop", e=>{
+  const it = e.target.closest("[data-sid]"); const id = dragSid; if(!id || !it) return;
+  e.preventDefault(); clearDrop();
+  if(it.dataset.sid===id) return;
+  const rest = starredDocs(DOCS).map(d=> d.id).filter(x=> x!==id);
+  reorderStar(id, rest.indexOf(it.dataset.sid) + (dropSide(it, e)==="after" ? 1 : 0));
+});
+starredBox.addEventListener("dragend", ()=>{ dragSid = null; clearDrop(); starredBox.querySelectorAll(".dragging").forEach(x=> x.classList.remove("dragging")); });
 document.getElementById("kopen").addEventListener("click", openPalette);
 document.getElementById("viewseg").addEventListener("click", e=>{
   const b=e.target.closest("button[data-v]"); if(!b) return;
-  document.querySelectorAll("#viewseg button").forEach(x=>x.classList.remove("on")); b.classList.add("on");
-  view=b.dataset.v; filter=null; sel=0; renderSidebar(); renderList();
+  view=b.dataset.v; filter=null; sel=0; syncControls(); renderSidebar(); renderList();
 });
+const typesel = document.getElementById("typesel");
+typesel.innerHTML = `<option value="">All kinds</option>` + KIND_ORDER.filter(k=>DOCS.some(d=>d.kind===k)).map(k=>`<option value="${esc(k)}">${esc(pretty(k))} (${DOCS.filter(d=>d.kind===k).length})</option>`).join("");
+typesel.addEventListener("change", ()=>{ typeFilter=typesel.value; sel=0; syncControls(); renderSidebar(); renderList(); typesel.blur(); });
+const fmtsel = document.getElementById("fmtsel");
+const FORMATS = [...new Set(DOCS.flatMap(d=>d.formats.map(x=>x.f)))].map(f=>({f, n:DOCS.filter(d=>d.formats.some(x=>x.f===f)).length})).sort((a,b)=> b.n-a.n || a.f.localeCompare(b.f));
+fmtsel.innerHTML = `<option value="">All formats</option>` + FORMATS.map(x=>`<option value="${esc(x.f)}">${esc(x.f.toUpperCase())} (${x.n})</option>`).join("");
+fmtsel.addEventListener("change", ()=>{ fmtFilter=fmtsel.value; sel=0; syncControls(); renderSidebar(); renderList(); fmtsel.blur(); });
+const sortsel = document.getElementById("sortsel");
+sortsel.innerHTML = Object.entries(SORTS).map(([k,[label]])=>`<option value="${k}">${esc(label)}</option>`).join("");
+sortsel.value = sortKey;
+sortsel.addEventListener("change", ()=>{ sortKey=sortsel.value; try { localStorage.setItem("shelf.sort", sortKey); } catch(e){} renderList(); sortsel.blur(); });
+window.addEventListener("hashchange", ()=>{ applyHash(); syncControls(); renderSidebar(); renderList(); });
 scrim.addEventListener("click", e=>{ if(e.target===scrim) closePalette(); });
+
+/* ---------------- preview pane width (drag the left-edge grip) ---------------- */
+const grip = document.getElementById("prevgrip");
+// The sidebar's open width comes from --side, not its box, which animates while it opens.
+function bounds(){ return prevBounds(window.innerWidth, app.dataset.side==="closed" ? 0 : parseFloat(getComputedStyle(app).getPropertyValue("--side")) || 0); }
+// savedPrev is the width asked for; the pane shows it clamped to what the window allows,
+// so a window that grows back gets the full width again.
+let savedPrev = PREV_DEFAULT;
+try { savedPrev = parseInt(localStorage.getItem("shelf.prevWidth"), 10) || PREV_DEFAULT; } catch(e){}
+function setPrevWidth(w, save){
+  const shown = clampPrev(w, bounds());
+  app.style.setProperty("--prev", shown + "px");
+  grip.setAttribute("aria-valuenow", shown);
+  if(save){ savedPrev = shown; try { localStorage.setItem("shelf.prevWidth", String(shown)); } catch(e){} }
+}
+function fitPrev(){ setPrevWidth(savedPrev, false); }
+window.addEventListener("resize", fitPrev);
+grip.addEventListener("pointerdown", e=>{
+  e.preventDefault(); grip.setPointerCapture(e.pointerId); app.classList.add("resizing");
+  const startX = e.clientX, startW = document.getElementById("prev").getBoundingClientRect().width;
+  let raw = startW;
+  const move = ev=>{ raw = startW + (startX - ev.clientX); app.style.setProperty("--prev", Math.round(rubberBand(raw, bounds())) + "px"); };
+  // Releasing re-enables the width transition, so an edge pulled past a limit springs back.
+  const up = ()=>{ app.classList.remove("resizing"); grip.removeEventListener("pointermove", move); grip.removeEventListener("pointerup", up); grip.removeEventListener("pointercancel", up); setPrevWidth(raw, true); };
+  grip.addEventListener("pointermove", move); grip.addEventListener("pointerup", up); grip.addEventListener("pointercancel", up);
+});
+grip.addEventListener("dblclick", ()=> setPrevWidth(PREV_DEFAULT, true));
+grip.addEventListener("keydown", e=>{
+  const cur = document.getElementById("prev").getBoundingClientRect().width;
+  if(e.key==="ArrowLeft"){ e.preventDefault(); e.stopPropagation(); setPrevWidth(cur + 24, true); }
+  else if(e.key==="ArrowRight"){ e.preventDefault(); e.stopPropagation(); setPrevWidth(cur - 24, true); }
+});
 palinput.addEventListener("input", ()=> renderPalette(palinput.value));
 
 document.addEventListener("keydown", e=>{
@@ -581,22 +1002,45 @@ document.addEventListener("keydown", e=>{
     if(k==="Escape"){ e.preventDefault(); closePalette(); }
     else if(k==="ArrowDown"){ e.preventDefault(); palSel=Math.min(palRows.length-1,palSel+1); paintPalette(); }
     else if(k==="ArrowUp"){ e.preventDefault(); palSel=Math.max(0,palSel-1); paintPalette(); }
-    else if(k==="Enter"){ e.preventDefault(); enterPalette(e.altKey); }
+    else if(k==="Enter"){ e.preventDefault(); enterPalette(e.shiftKey ? "path" : e.altKey ? "source" : "show"); }
     return;
   }
   // main list nav (only when not typing in a field)
-  const typing = document.activeElement && (document.activeElement.tagName==="INPUT");
+  const typing = document.activeElement && (document.activeElement.tagName==="INPUT" || document.activeElement.tagName==="SELECT");
   if(typing) return;
   if(k==="ArrowDown"){ e.preventDefault(); sel=Math.min(visRows.length-1,sel+1); paint(); }
   else if(k==="ArrowUp"){ e.preventDefault(); sel=Math.max(0,sel-1); paint(); }
-  else if(k==="Enter" && visRows[sel] && !(document.activeElement && document.activeElement.closest("a,button"))){ e.preventDefault(); const d=visRows[sel].doc; const p=primary(d); if(e.altKey&&ENHANCED&&p.text) copyText(p.path); else copy(absPath(d,p.f),"Copied path"); }
+  else if(k==="Enter" && visRows[sel] && !(document.activeElement && document.activeElement.closest("a,button"))){ e.preventDefault(); const d=visRows[sel].doc; const p=primary(d); if(e.altKey) copySourceOf(p); else copy(absPath(d,p.f),"Copied path"); }
+  else if((k==="s"||k==="S") && !e.metaKey && !e.ctrlKey && !e.altKey && visRows[sel]){ e.preventDefault(); toggleStar(visRows[sel].doc.id); }
   else if(k==="["){ app.dataset.side = app.dataset.side==="closed"?"open":"closed"; }
-  else if(k==="]"){ app.dataset.prev = app.dataset.prev==="closed"?"open":"closed"; }
+  else if(k==="]"){ app.dataset.prev = app.dataset.prev==="closed"?"open":"closed"; fitPrev(); }
 });
 
 /* ---------------- init ---------------- */
-document.querySelector(".mode").innerHTML = `<span class="dot"></span> ${ENHANCED ? "Enhanced · copy text on" : "Core · copy text off"}`;
-renderSidebar(); renderList();
+document.querySelector(".mode").innerHTML = ENHANCED ? `<span class="dot"></span> Enhanced · copy source on` : `<span class="dot off"></span> Core · copy source off`;
+if(ENHANCED) document.getElementById("kbartxt").textContent = "Search titles, descriptions, tags and full text…";
+setPrevWidth(savedPrev, false);
+applyHash(); syncControls();
+renderStarred(); renderSidebar(); renderList();
+
+/* ---------------- live reload ---------------- */
+// Served locally, the page watches index.html and reloads when the library changes (a
+// report added, updated or deleted). The hash keeps the view, filters and selection.
+let lastStamp = null;
+function stampOf(r){ return (r.headers.get("Last-Modified")||"") + "|" + (r.headers.get("Content-Length")||""); }
+function rebaseline(){ return fetch("index.html", {method:"HEAD", cache:"no-store"}).then(r=>{ if(r.ok) lastStamp = stampOf(r); }).catch(()=>{}); }
+function checkForUpdates(){
+  if(document.visibilityState!=="visible" || saving) return;
+  fetch("index.html", {method:"HEAD", cache:"no-store"}).then(r=>{
+    if(!r.ok || saving) return;
+    const stamp = stampOf(r);
+    if(lastStamp===null){ lastStamp = stamp; return; }
+    if(stamp===lastStamp) return;
+    if(scrim.classList.contains("open") || app.classList.contains("resizing")) return;  // retry next tick
+    writeHash(); location.reload();
+  }).catch(()=>{});
+}
+if(LIVE){ checkForUpdates(); setInterval(checkForUpdates, 2500); document.addEventListener("visibilitychange", checkForUpdates); }
 </script>
 </body>
 </html>

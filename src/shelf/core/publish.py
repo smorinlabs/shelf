@@ -15,8 +15,8 @@ import click
 
 from shelf.core.catalog import CATALOG_FILENAME, Catalog, Document, dumps_catalog
 from shelf.core.git import is_git_repo, toplevel
-from shelf.core.index import render_index
-from shelf.core.preview import build_snippets
+from shelf.core.index import SEARCH_FILENAME, render_index, render_search
+from shelf.core.preview import build_file_stats, build_search_texts, build_snippets
 
 MODES = ("marked", "all")
 
@@ -110,7 +110,8 @@ def build_site(
     _check_sources(root, docs, folders)
     filtered = site_catalog(catalog, docs)
     catalog_text = dumps_catalog(filtered)
-    snippets = build_snippets(root, [d.to_dict() for d in docs])
+    raw_docs = [d.to_dict() for d in docs]
+    snippets = build_snippets(root, raw_docs)
     out.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=f".{out.name}.", dir=out.parent))
     try:
@@ -118,7 +119,17 @@ def build_site(
             shutil.copytree(root / rel, staging / rel, dirs_exist_ok=True)
         (staging / CATALOG_FILENAME).write_text(catalog_text, encoding="utf-8")
         (staging / "index.html").write_text(
-            render_index(catalog_text, snippets, root=base_url, source=source), encoding="utf-8"
+            render_index(
+                catalog_text,
+                snippets,
+                root=base_url,
+                source=source,
+                stats=build_file_stats(root, raw_docs),
+            ),
+            encoding="utf-8",
+        )
+        (staging / SEARCH_FILENAME).write_text(
+            render_search(build_search_texts(root, raw_docs)), encoding="utf-8"
         )
         (staging / ".nojekyll").write_text("")
         _make_world_readable(staging)

@@ -51,6 +51,34 @@ def test_add_topical_happy_path_removes_source(isolated_env, tmp_path):
     assert not src.exists()  # remove-source default true
 
 
+def test_remove_source_also_removes_asset_sources(isolated_env, tmp_path):
+    root = _init()
+    src = _src(tmp_path)
+    asset_file = _src(tmp_path, "diagram.pdf", "%PDF")
+    asset_dir = tmp_path / "shots"
+    asset_dir.mkdir()
+    (asset_dir / "a.png").write_text("png")
+    r = run(
+        [
+            "doc",
+            "add",
+            str(src),
+            "--topic",
+            "dev-tooling",
+            *BASE,
+            "--assets",
+            str(asset_file),
+            "--assets",
+            str(asset_dir),
+        ]
+    )
+    assert r.exit_code == 0, r.output
+    slug = _catalog(root)["documents"][0]["id"]
+    dest = root / "docs" / "topics" / "dev-tooling" / slug
+    assert (dest / "diagram.pdf").is_file() and (dest / "shots" / "a.png").is_file()
+    assert not src.exists() and not asset_file.exists() and not asset_dir.exists()
+
+
 def test_no_remove_source_keeps_original(isolated_env, tmp_path):
     _init()
     src = _src(tmp_path)
@@ -158,12 +186,17 @@ def test_repo_anchored_layout(isolated_env, tmp_path):
     assert (root / "docs" / "repos" / "flox" / slug / f"{slug}.md").is_file()
 
 
-def test_repo_without_url_or_remote_errors(isolated_env, tmp_path):
-    _init()
+def test_repo_without_url_or_remote_files_without_a_url(isolated_env, tmp_path):
+    """A repo anchor can be a product spanning several repos, or one with no checkout."""
+    root = _init()
     src = _src(tmp_path)
     r = run(["doc", "add", str(src), "--repo", "flox", *BASE])
-    assert r.exit_code == 1
-    assert "--repo-url" in r.output
+    assert r.exit_code == 0, r.output
+    entry = _catalog(root)["documents"][0]
+    assert entry["repo"]["name"] == "flox"
+    assert entry["repo"].get("url") is None
+    slug = entry["id"]
+    assert (root / "docs" / "repos" / "flox" / slug / f"{slug}.md").is_file()
 
 
 def test_tags_and_assets(isolated_env, tmp_path):

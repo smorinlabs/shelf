@@ -11,7 +11,7 @@ from shelf.cli.commit import (
 from shelf.cli.doc_variants import find_doc
 from shelf.cli.runtime import get_library, scope_option
 from shelf.core.atomic import library_lock
-from shelf.core.catalog import commit_library, load_catalog
+from shelf.core.catalog import commit_library, load_catalog, next_star
 from shelf.core.git import git_commit_all
 
 
@@ -42,6 +42,18 @@ def _reject_anchor(ctx, param, value):
     default=None,
     help="Include or exclude it when the library is published.",
 )
+@click.option(
+    "--archive/--unarchive",
+    "archive_",
+    default=None,
+    help="Move it to the Archived view, or back out of it.",
+)
+@click.option(
+    "--star/--unstar",
+    "star_",
+    default=None,
+    help="Star it (it goes after every other star), or unstar it.",
+)
 @click.option("--force", "-f", is_flag=True)
 @click.option("--topic", "topic_", callback=_reject_anchor, expose_value=False, default=None)
 @click.option("--repo", "repo_", callback=_reject_anchor, expose_value=False, default=None)
@@ -67,6 +79,8 @@ def doc_update(
     clear_subject,
     added,
     publish_,
+    archive_,
+    star_,
     force,
     dry_run,
     commit,
@@ -90,6 +104,8 @@ def doc_update(
             clear_subject,
             added is not None,
             publish_ is not None,
+            archive_ is not None,
+            star_ is not None,
         ]
     )
     if not fields_given:
@@ -145,6 +161,12 @@ def doc_update(
             doc.source = source_
         if publish_ is not None:
             doc.publish = publish_
+        if archive_ is not None:
+            doc.archived = archive_
+        if star_ is True and doc.star is None:
+            doc.star = next_star(catalog.documents)
+        if star_ is False:
+            doc.star = None
         if added is not None:
             doc.added = added
             click.echo(
